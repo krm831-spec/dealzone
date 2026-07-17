@@ -543,6 +543,98 @@ function ProfileScreen({ state, dispatch }) {
   );
 }
 
+// ── COMMUNITY SCREEN ────────────────────────────────────────────
+function CommunityScreen({ dispatch }) {
+  const [sort,setSort]=useState("newest"), [selectedReview,setSelectedReview]=useState(null);
+  const allReviews=REVIEWS.slice().sort((a,b)=>{
+    if(sort==="newest") return new Date(b.submittedAt) - new Date(a.submittedAt);
+    if(sort==="helpful") return b.helpfulVotes - a.helpfulVotes;
+    return b.rating - a.rating;
+  });
+  const trendingBusinesses=BUSINESSES.slice().sort((a,b)=>b.rating-a.rating).slice(0,3);
+  const review=selectedReview?REVIEWS.find(r=>r.id===selectedReview):null;
+  const reviewBiz=review?BUSINESSES.find(b=>b.id===review.businessId):null;
+  return (
+    <div style={{paddingBottom:80}}>
+      <div style={{backgroundColor:C.night,padding:"16px 16px 0",position:"sticky",top:0,zIndex:30}}>
+        <div style={{color:C.white,fontSize:17,fontWeight:800,fontFamily:"'DM Sans',sans-serif",marginBottom:12}}>Community</div>
+        <div style={{display:"flex",gap:8,marginBottom:12}}>
+          {["newest","helpful","rating"].map(s=>(
+            <button key={s} onClick={()=>setSort(s)} style={{background:"none",border:`1px solid ${sort===s?C.amber:"rgba(255,255,255,0.3)"}`,color:C.white,borderRadius:8,padding:"8px 12px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>{s==="newest"?"Newest":s==="helpful"?"👍 Helpful":"⭐ Highest"}</button>
+          ))}
+        </div>
+      </div>
+      <div style={{padding:16}}>
+        <div style={{fontSize:14,fontWeight:700,color:C.ink,marginBottom:12,fontFamily:"'DM Sans',sans-serif"}}>Trending This Week</div>
+        <div style={{display:"flex",gap:10,marginBottom:20,overflowX:"auto",paddingBottom:8}}>
+          {trendingBusinesses.map(b=>(
+            <div key={b.id} style={{...card,flex:"0 0 140px",padding:12,borderRadius:12,textAlign:"center"}}>
+              <Biz b={b} size={48}/>
+              <div style={{fontSize:12,fontWeight:700,color:C.ink,marginTop:8,fontFamily:"'DM Sans',sans-serif"}}>{b.name}</div>
+              <Stars r={b.rating}/>
+              <div style={{fontSize:11,color:C.slate,marginTop:4}}>{b.reviewCount} reviews</div>
+            </div>
+          ))}
+        </div>
+        <div style={{fontSize:14,fontWeight:700,color:C.ink,marginBottom:12,fontFamily:"'DM Sans',sans-serif"}}>Recent Reviews</div>
+        {allReviews.map(r=>{ const biz=BUSINESSES.find(b=>b.id===r.businessId); return (
+          <div key={r.id} onClick={()=>setSelectedReview(r.id)} style={{...card,marginBottom:12,cursor:"pointer",transition:"all 0.2s"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",marginBottom:8}}>
+              <div style={{display:"flex",gap:8,alignItems:"flex-start"}}>
+                <div style={{width:36,height:36,borderRadius:"50%",backgroundColor:r.authorColor,display:"flex",alignItems:"center",justifyContent:"center",color:"white",fontWeight:700,fontSize:12,flexShrink:0}}>{r.authorInitials}</div>
+                <div>
+                  <div style={{fontWeight:700,fontSize:13,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>{r.authorName}</div>
+                  <div style={{fontSize:11,color:C.slate}}>{r.submittedAt}</div>
+                </div>
+              </div>
+              <div style={{display:"flex",gap:4,alignItems:"center"}}>
+                <Stars r={r.rating}/>
+                {r.isVerified&&<span style={{fontSize:10,color:C.emerald,fontWeight:700,whiteSpace:"nowrap"}}>✓ Verified</span>}
+              </div>
+            </div>
+            <div style={{fontSize:12,color:C.slate,marginBottom:8,lineHeight:1.5}}>{r.text}</div>
+            <div style={{fontSize:12,color:C.ink,marginBottom:8,fontWeight:600}}>{biz?.name}</div>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+              {r.tags.map((tag,i)=><span key={i} style={{backgroundColor:C.amberSoft,color:"#78350F",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:600}}>{tag}</span>)}
+            </div>
+            <div style={{fontSize:11,color:C.slate,fontWeight:600}}>👍 {r.helpfulVotes} found this helpful</div>
+          </div>
+        );})}
+      </div>
+      {selectedReview&&<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,backgroundColor:"rgba(0,0,0,0.5)",display:"flex",alignItems:"flex-end",zIndex:100,maxWidth:430,margin:"0 auto"}}>
+        <div style={{width:"100%",backgroundColor:C.card,borderRadius:"20px 20px 0 0",padding:"24px 20px",maxWidth:430,margin:"0 auto"}}>
+          <button onClick={()=>setSelectedReview(null)} style={{position:"absolute",top:12,right:12,background:"none",border:"none",fontSize:24,cursor:"pointer",color:C.slate}}>✕</button>
+          {review&&reviewBiz&&<>
+            <div style={{display:"flex",gap:12,marginBottom:16}}>
+              <div style={{width:48,height:48,borderRadius:"50%",backgroundColor:review.authorColor,display:"flex",alignItems:"center",justifyContent:"center",color:"white",fontWeight:700,fontSize:14}}>{review.authorInitials}</div>
+              <div>
+                <div style={{fontWeight:700,fontSize:14,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>{review.authorName}</div>
+                <div style={{fontSize:12,color:C.slate}}>{review.submittedAt}</div>
+                <div style={{fontSize:12,fontWeight:600,marginTop:2}}>at <strong>{reviewBiz.name}</strong></div>
+              </div>
+            </div>
+            <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:12}}>
+              <Stars r={review.rating}/>
+              {review.isVerified&&<span style={{backgroundColor:C.emeraldSoft,color:"#065F46",borderRadius:6,padding:"2px 8px",fontSize:11,fontWeight:600}}>✓ Verified Visit</span>}
+            </div>
+            <div style={{fontSize:14,color:C.ink,lineHeight:1.6,marginBottom:12}}>{review.text}</div>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>
+              {review.tags.map((tag,i)=><span key={i} style={{backgroundColor:C.amberSoft,color:"#78350F",borderRadius:6,padding:"4px 8px",fontSize:11,fontWeight:600}}>{tag}</span>)}
+            </div>
+            {review.businessReply&&<div style={{backgroundColor:C.surface,borderRadius:12,padding:12,marginBottom:12,borderLeft:`4px solid ${C.emerald}`}}>
+              <div style={{fontSize:11,color:C.slate,fontWeight:600,marginBottom:6}}>Business Reply</div>
+              <div style={{fontSize:12,color:C.ink,lineHeight:1.5}}>{review.businessReply}</div>
+            </div>}
+            <div style={{display:"flex",gap:10}}>
+              <button onClick={()=>setSelectedReview(null)} style={{...secondaryBtn,flex:1}}>Close</button>
+            </div>
+          </>}
+        </div>
+      </div>}
+    </div>
+  );
+}
+
 // ── ZONES SCREEN ────────────────────────────────────────────────
 function ZonesScreen({ dispatch }) {
   const [filter,setFilter]=useState("all"), [sort,setSort]=useState("popularity");
@@ -679,7 +771,7 @@ export default function App() {
       case "zones": return <ZonesScreen dispatch={dispatch}/>;
       case "zone-detail": return <ZoneDetailScreen zoneId={state.zoneId} state={state} dispatch={dispatch}/>;
       case "rewards": return <RewardsScreen state={state} dispatch={dispatch}/>;
-      case "community": return <StubScreen title="Community" icon="💬" message="Verified reviews, community collections, and local tips. Coming in the next build pass."/>;
+      case "community": return <CommunityScreen dispatch={dispatch}/>;
       case "profile": return <ProfileScreen state={state} dispatch={dispatch}/>;
       case "coupon-detail": return <CouponDetailScreen couponId={couponId} state={state} dispatch={dispatch}/>;
       case "qr-redeem": return <QRScreen couponId={couponId} dispatch={dispatch}/>;
