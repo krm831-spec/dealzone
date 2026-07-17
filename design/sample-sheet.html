@@ -1,0 +1,679 @@
+<title>DealZone Design System — Stage 2 Specimen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* ============ chrome tokens (theme-aware) ============ */
+  :root {
+    --c-bg: #F5F4F0;
+    --c-surface: #FFFFFF;
+    --c-text: #23204A;
+    --c-soft: #5A577A;
+    --c-muted: #8B889F;
+    --c-line: #E3E1D8;
+    --c-accent: #B45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --c-bg: #14122A;
+      --c-surface: #1E1B3E;
+      --c-text: #EDECF7;
+      --c-soft: #B7B4D4;
+      --c-muted: #8B88A8;
+      --c-line: rgba(255,255,255,.10);
+      --c-accent: #F5B04C;
+    }
+  }
+  :root[data-theme="dark"] {
+    --c-bg: #14122A; --c-surface: #1E1B3E; --c-text: #EDECF7; --c-soft: #B7B4D4;
+    --c-muted: #8B88A8; --c-line: rgba(255,255,255,.10); --c-accent: #F5B04C;
+  }
+  :root[data-theme="light"] {
+    --c-bg: #F5F4F0; --c-surface: #FFFFFF; --c-text: #23204A; --c-soft: #5A577A;
+    --c-muted: #8B889F; --c-line: #E3E1D8; --c-accent: #B45309;
+  }
+
+  /* ============ DealZone fixed tokens (the system under review — never theme-flipped) ============ */
+  /* ink900 #1E1B4B · accent #F59E0B · accentStrong #B45309 · accentSoft #FEF3C7 · verified #047857
+     verifiedBright #10B981 · verifiedSoft #D1FAE5 · paper #F5F4F0 · surface #FFF · sunken #EDECE6
+     line #E3E1D8 · live #E5484D · liveSoft #FDE8E8 · expired #9A97A8 */
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--c-bg); color: var(--c-text);
+    font: 400 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  /* chrome typography */
+  .disp { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+  h1 { font-size: 30px; line-height: 1.15; font-weight: 800; margin: 0; text-wrap: balance; }
+  h2 { font-size: 19px; font-weight: 700; margin: 0; }
+  .eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--c-accent); margin-bottom: 6px;
+  }
+  .sec-note { color: var(--c-soft); font-size: 13.5px; max-width: 62ch; margin: 6px 0 0; }
+  section { margin-top: 56px; }
+  .sec-head { border-bottom: 1px solid var(--c-line); padding-bottom: 14px; margin-bottom: 20px; }
+  .spec-label { font: 600 11px/1.3 ui-monospace, 'SF Mono', Menlo, monospace; color: var(--c-muted); letter-spacing: .04em; }
+
+  header.masthead { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: baseline; justify-content: space-between; border-bottom: 2px solid var(--c-line); padding-bottom: 24px; }
+  .masthead .meta { font-size: 13px; color: var(--c-muted); text-align: right; }
+  .wordmark em { font-style: normal; color: #F59E0B; }
+
+  /* stage: fixed DealZone paper — specimens live here in both themes */
+  .stage {
+    background: #F5F4F0; border: 1px solid var(--c-line); border-radius: 16px;
+    padding: 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+  }
+  .stage.col { flex-direction: column; align-items: stretch; }
+  .stage.dark { background: linear-gradient(165deg, #2A2566, #141130); }
+  .stage-tag { display: block; font: 600 10px/1 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: var(--c-muted); margin: 8px 2px 0; }
+  .grid { display: grid; gap: 16px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .cluster { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ============ §2 color swatches ============ */
+  .swatch-group { margin-bottom: 20px; }
+  .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-top: 10px; }
+  .swatch { border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; background: var(--c-surface); }
+  .swatch .chip { height: 52px; }
+  .swatch .info { padding: 8px 10px; }
+  .swatch .name { font-size: 12.5px; font-weight: 650; }
+  .swatch .hex { font: 500 11px/1.4 ui-monospace, Menlo, monospace; color: var(--c-muted); }
+
+  /* ============ §3 type rows ============ */
+  .type-row { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px dashed var(--c-line); }
+  .type-row:last-child { border-bottom: 0; }
+  .type-stage { background: #F5F4F0; border: 1px solid var(--c-line); border-radius: 16px; padding: 8px 24px; }
+  .tt { color: #1E1B4B; margin: 0; }
+  .t-displayXL { font: 800 34px/38px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+  .t-display  { font: 800 26px/32px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+  .t-title    { font: 700 20px/26px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+  .t-heading  { font: 700 17px/22px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+  .t-body     { font: 400 15px/22px system-ui, sans-serif; }
+  .t-caption  { font: 500 13px/18px system-ui, sans-serif; color: #5A577A; }
+  .t-micro    { font: 700 11px/14px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .t-monoTimer { font: 700 30px/34px ui-monospace, 'SF Mono', Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .t-monoCode { font: 600 20px/26px ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .25em; }
+  .t-monoData { font: 600 12px/16px ui-monospace, 'SF Mono', Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  /* ============ §6 DealZone atoms (fixed colors) ============ */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px;
+    font: 700 11px/14px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .b-verified { background: #D1FAE5; color: #047857; }
+  .b-new      { background: #E5E3F5; color: #3A3480; }
+  .b-live     { background: #FDE8E8; color: #E5484D; }
+  .b-ends     { background: #FEF3C7; color: #B45309; }
+  .b-left     { background: #FEF3C7; color: #B45309; }
+  .b-member   { background: #1E1B4B; color: #F59E0B; }
+  .b-sim      { background: transparent; color: #8B889F; border: 1px dashed #CFCCBF; padding: 3px 8px; }
+  .b-sim.on-dark { color: #C7C4E2; border-color: rgba(199,196,226,.5); }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #E5484D; animation: livepulse 1.2s ease-in-out infinite; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px;
+    font: 600 15px/22px system-ui, sans-serif; border: 0; cursor: pointer; padding: 0 24px; height: 44px;
+    transition: transform .12s ease-out, background .12s ease-out; }
+  .btn:active { transform: scale(.97); }
+  .btn:focus-visible { outline: 2px solid #5B54A8; outline-offset: 2px; }
+  .btn-lg { height: 52px; font-size: 16px; }
+  .btn-sm { height: 36px; font-size: 14px; padding: 0 16px; }
+  .btn-primary { background: #1E1B4B; color: #fff; }
+  .btn-primary:hover { background: #2A2566; }
+  .btn-primary.on-dark { background: #F59E0B; color: #1E1B4B; }
+  .btn-secondary { background: #fff; color: #1E1B4B; border: 1.5px solid #CFCCBF; }
+  .btn-ghost { background: transparent; color: #3A3480; }
+  .btn-ghost:hover { background: #F2F1FA; }
+  .btn-destructive { background: #fff; color: #DC2626; border: 1.5px solid rgba(220,38,38,.4); }
+  .btn-icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #fff; color: #1E1B4B; border: 1px solid #E3E1D8; font-size: 18px; }
+  .btn:disabled { background: #EDECE6; color: #8B889F; border: 0; cursor: not-allowed; transform: none; }
+
+  .tag { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px;
+    background: #EDECE6; color: #5A577A; font: 600 13px/18px system-ui, sans-serif; }
+  .tag.sel { background: #E5E3F5; color: #1E1B4B; }
+
+  .statusdot { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/18px system-ui, sans-serif; color: #5A577A; }
+  .statusdot i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .savings-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px;
+    background: #D1FAE5; color: #047857; font: 700 12px/16px ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  .avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+    width: 48px; height: 48px; font-size: 26px; box-shadow: 0 0 0 1px #E3E1D8; flex: none; }
+
+  .pbar { background: #EDECE6; border-radius: 999px; height: 8px; width: 100%; overflow: hidden; }
+  .pbar > i { display: block; height: 100%; border-radius: 999px; background: #F59E0B; transition: width .6s ease-out; }
+  .pbar > i.done { background: #10B981; }
+  .punchrow { display: flex; gap: 8px; }
+  .punch { width: 18px; height: 18px; border-radius: 50%; background: #EDECE6; border: 1.5px solid #CFCCBF; position: relative; }
+  .punch.fill { background: #F59E0B; border-color: #F59E0B; }
+  .punch.fill::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 800; }
+  .punch.goal.fill { background: #10B981; border-color: #10B981; }
+  .punch.pop { animation: punchpop .32s cubic-bezier(.34,1.56,.64,1) both; }
+
+  .stars { display: inline-flex; gap: 2px; font-size: 16px; line-height: 1; }
+  .stars.input { font-size: 32px; gap: 8px; }
+  .star-f { color: #F59E0B; } .star-e { color: #E3E1D8; }
+  .star-h { position: relative; color: #E3E1D8; }
+  .star-h::before { content: '★'; position: absolute; left: 0; width: 50%; overflow: hidden; color: #F59E0B; }
+
+  .codewell { background: #EDECE6; border-radius: 12px; padding: 12px 20px; text-align: center; color: #1E1B4B; }
+  .codewell.on-dark { background: rgba(255,255,255,.12); color: #fff; }
+
+  .timer-pill { display: inline-flex; align-items: center; gap: 6px; background: #EDECE6; border-radius: 999px;
+    padding: 6px 14px; color: #3A3480; font: 600 12px/16px ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  /* deal pulse */
+  .pulse-card { background: #fff; border: 1px solid #E3E1D8; border-radius: 16px; padding: 16px; width: 100%; max-width: 430px; }
+  .minibar { background: #EDECE6; border-radius: 999px; height: 4px; }
+  .minibar > i { display: block; height: 100%; border-radius: 999px; background: #F59E0B; transition: width .6s ease-out; }
+  .pulse-row { display: grid; grid-template-columns: 1fr 44px; gap: 4px 10px; align-items: center; margin-top: 10px; }
+  .pulse-row .lbl { font: 500 13px/18px system-ui, sans-serif; color: #5A577A; }
+  .pulse-row .val { font: 600 12px/16px ui-monospace, Menlo, monospace; color: #1E1B4B; text-align: right; font-variant-numeric: tabular-nums; }
+  .pulse-row .minibar { grid-column: 1 / -1; }
+
+  /* ============ §7 QR ============ */
+  .qr-tile { background: #fff; border-radius: 20px; padding: 20px; border: 1px solid #E3E1D8; display: inline-block; }
+  .qr-tile svg { display: block; }
+
+  /* ============ §8 molecules ============ */
+  .mcol { display: flex; flex-direction: column; gap: 16px; max-width: 430px; width: 100%; }
+  .card { background: #fff; border-radius: 16px; padding: 16px;
+    box-shadow: 0 1px 2px rgba(30,27,75,.05), 0 2px 8px rgba(30,27,75,.06); }
+  .card.raised { box-shadow: 0 4px 12px rgba(30,27,75,.10), 0 2px 4px rgba(30,27,75,.06); }
+  .coupon { display: flex; gap: 12px; align-items: flex-start; }
+  .coupon .mid { flex: 1; min-width: 0; }
+  .coupon .bizname { font: 500 13px/18px system-ui, sans-serif; color: #8B889F; }
+  .coupon .offer { font: 700 17px/22px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; color: #1E1B4B; margin: 2px 0 6px; }
+  .coupon .meta { font: 500 13px/18px system-ui, sans-serif; color: #5A577A; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .disc-block { text-align: center; flex: none; }
+  .disc-block .val { font: 800 34px/36px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; color: #1E1B4B; }
+  .disc-block .off { font: 700 11px/14px system-ui, sans-serif; letter-spacing: .06em; color: #8B889F; }
+  .card.expired * { color: #9A97A8 !important; }
+  .card.expired { opacity: .75; }
+  .card.expired .avatar, .card.expired .badge { filter: grayscale(1); opacity: .6; }
+
+  .punchcard .head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .punchcard .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 12px; }
+  .punchcard.complete { box-shadow: 0 0 0 2px #10B981, 0 4px 12px rgba(30,27,75,.10); }
+
+  .limits { background: #EDECE6; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+  .limits .row { display: flex; justify-content: space-between; gap: 12px; font: 500 13px/18px system-ui, sans-serif; color: #5A577A; }
+  .limits .row b { font: 600 12px/18px ui-monospace, Menlo, monospace; color: #1E1B4B; }
+  .limits .exposure b { color: #B45309; font-weight: 700; }
+
+  .summarybar { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; overflow: hidden; }
+  .summarybar .cell { padding: 14px 6px; text-align: center; border-left: 1px solid #E3E1D8; }
+  .summarybar .cell:first-child { border-left: 0; }
+  .summarybar .num { font: 700 18px/22px ui-monospace, Menlo, monospace; color: #1E1B4B; font-variant-numeric: tabular-nums; }
+  .summarybar .num.save { color: #047857; }
+  .summarybar .cap { font: 700 10px/14px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #8B889F; margin-top: 2px; }
+
+  .dealdrop { border-radius: 24px; background: linear-gradient(160deg, #2A2566, #1E1B4B); padding: 20px; color: #fff; }
+  .dealdrop .minicard { background: #fff; border-radius: 16px; padding: 12px; margin-top: 16px;
+    display: flex; gap: 10px; align-items: center; box-shadow: 0 4px 12px rgba(20,17,48,.35); }
+
+  /* ============ signature screen ============ */
+  .phone { width: 390px; max-width: 100%; border-radius: 40px; padding: 12px; background: #141130;
+    box-shadow: 0 24px 60px rgba(20,17,48,.45); margin: 0 auto; }
+  .screen { border-radius: 30px; overflow: hidden; background: linear-gradient(175deg, #2A2566 0%, #141130 90%);
+    padding: 24px 20px 28px; display: flex; flex-direction: column; align-items: center; gap: 18px; color: #fff; }
+  .screen .tophead { width: 100%; display: flex; align-items: center; justify-content: space-between; color: #C7C4E2; }
+  .qr-hero { position: relative; }
+  .qr-hero .qr-tile { border: 0; box-shadow: 0 4px 12px rgba(20,17,48,.4); animation: ringpulse 2s ease-in-out infinite; }
+  .proto-block { width: 100%; border: 1px dashed rgba(199,196,226,.5); border-radius: 16px;
+    background: rgba(255,255,255,.06); padding: 14px 16px; }
+  .proto-block .pc-title { font: 700 15px/22px system-ui, sans-serif; color: #fff; margin: 6px 0 2px; }
+  .proto-block .pc-sub { font: 500 13px/18px system-ui, sans-serif; color: #C7C4E2; }
+
+  @keyframes ringpulse {
+    0%, 100% { box-shadow: 0 0 0 3px #F59E0B, 0 0 0 10px rgba(245,158,11,.35), 0 4px 12px rgba(20,17,48,.4); }
+    50%      { box-shadow: 0 0 0 3px #F59E0B, 0 0 0 22px rgba(245,158,11,0), 0 4px 12px rgba(20,17,48,.4); }
+  }
+  .qr-hero.expired .qr-tile { animation: none; box-shadow: 0 0 0 3px #9A97A8, 0 4px 12px rgba(20,17,48,.4); }
+  .qr-hero.expired svg { filter: grayscale(1); opacity: .45; }
+  @keyframes livepulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  @keyframes punchpop { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes blink { 50% { opacity: .35; } }
+  .timer-final { animation: blink 1s step-end infinite; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .qr-hero .qr-tile { animation: none; box-shadow: 0 0 0 3px #F59E0B, 0 0 0 12px rgba(245,158,11,.25), 0 4px 12px rgba(20,17,48,.4); }
+    .live-dot, .timer-final { animation: none; }
+    .punch.pop { animation: none; }
+    .pbar > i, .minibar > i { transition: none; }
+  }
+
+  footer { margin-top: 64px; border-top: 1px solid var(--c-line); padding-top: 20px; color: var(--c-muted); font-size: 13px; }
+  footer code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <div class="eyebrow">Stage 2 · Design System Specimen</div>
+      <h1 class="disp wordmark">Deal<em>Zone</em></h1>
+      <p class="sec-note">Every token and component style from <code>stage2-design-system.md</code>, rendered for approval before Stage 3 builds the customer prototype. Specimens sit on fixed DealZone surfaces and do not follow this page's light/dark theme.</p>
+    </div>
+    <div class="meta">Rev. July 2026<br>System font stacks · zero external requests</div>
+  </header>
+
+  <!-- ================= §2 COLOR ================= -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Spec §2</div>
+      <h2 class="disp">Color tokens</h2>
+      <p class="sec-note">Indigo is identity, amber is action and urgency, emerald is trust. Amber text on light surfaces always uses <code>accentStrong</code> for contrast; <code>accent</code> is reserved for fills, rings, and text on indigo.</p>
+    </div>
+    <div id="swatches"></div>
+  </section>
+
+  <!-- ================= §3 TYPE ================= -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Spec §3</div>
+      <h2 class="disp">Type scale</h2>
+      <p class="sec-note">Rounded system display face (≈ Sora), native UI sans body (≈ Inter), <code>ui-monospace</code> for anything machine-readable. Timers and stats always set tabular numerals.</p>
+    </div>
+    <div class="type-stage">
+      <div class="type-row"><span class="spec-label">displayXL · 34/38 · 800</span><p class="tt t-displayXL">25% OFF</p></div>
+      <div class="type-row"><span class="spec-label">display · 26/32 · 800</span><p class="tt t-display">You saved $4.50</p></div>
+      <div class="type-row"><span class="spec-label">title · 20/26 · 700</span><p class="tt t-title">Best Nearby Offers</p></div>
+      <div class="type-row"><span class="spec-label">heading · 17/22 · 700</span><p class="tt t-heading">Barrel &amp; Bean Coffee</p></div>
+      <div class="type-row"><span class="spec-label">body · 15/22 · 400</span><p class="tt t-body">Show this code at the counter to redeem. One per customer, valid on any handcrafted drink.</p></div>
+      <div class="type-row"><span class="spec-label">caption · 13/18 · 500</span><p class="tt t-caption">0.3 mi · Expires Jul 22 · Valid Tue 2–5 PM</p></div>
+      <div class="type-row"><span class="spec-label">micro · 11/14 · 700</span><p class="tt t-micro" style="color:#8B889F">Prototype Data</p></div>
+      <div class="type-row"><span class="spec-label">monoTimer · 30/34 · 700</span><p class="tt t-monoTimer">2:47</p></div>
+      <div class="type-row"><span class="spec-label">monoCode · 20/26 · 600</span><p class="tt t-monoCode">7F3-A2K</p></div>
+      <div class="type-row"><span class="spec-label">monoData · 12/16 · 600</span><p class="tt t-monoData">87/100 · $142 · 9 offers</p></div>
+    </div>
+  </section>
+
+  <!-- ================= §6 ATOMS ================= -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Spec §6</div>
+      <h2 class="disp">Atoms</h2>
+    </div>
+
+    <div class="grid g2">
+      <div>
+        <div class="stage">
+          <span class="badge b-verified">✓ Verified</span>
+          <span class="badge b-new">New This Tuesday</span>
+          <span class="badge b-live"><i class="live-dot"></i> Live</span>
+          <span class="badge b-ends">Ends Today</span>
+          <span class="badge b-left">Only 3 Left</span>
+          <span class="badge b-member">★ Reward Member</span>
+          <span class="badge b-sim">Simulated</span>
+        </div>
+        <span class="stage-tag">BADGE — 7 VARIANTS</span>
+      </div>
+      <div>
+        <div class="stage">
+          <span class="tag">☕ Coffee</span>
+          <span class="tag sel">🌮 Mexican</span>
+          <span class="tag">💐 Florist</span>
+          <span class="statusdot"><i style="background:#22C55E"></i>Open</span>
+          <span class="statusdot"><i style="background:#F59E0B"></i>Closing Soon</span>
+          <span class="statusdot"><i style="background:#EF4444"></i>Closed</span>
+          <span class="savings-chip">↓ $142 saved</span>
+        </div>
+        <span class="stage-tag">TAG · STATUSDOT · SAVINGSCHIP</span>
+      </div>
+    </div>
+
+    <div style="margin-top:16px">
+      <div class="stage">
+        <button class="btn btn-primary btn-lg">Redeem This Offer</button>
+        <button class="btn btn-secondary">Save for Later</button>
+        <button class="btn btn-ghost">Skip</button>
+        <button class="btn btn-destructive">Archive Campaign</button>
+        <button class="btn btn-icon" aria-label="Bookmark">♡</button>
+        <button class="btn btn-primary" disabled>Approve</button>
+      </div>
+      <span class="stage-tag">BUTTON — PRIMARY LG · SECONDARY · GHOST · DESTRUCTIVE · ICON · DISABLED</span>
+    </div>
+
+    <div style="margin-top:16px">
+      <div class="stage dark">
+        <button class="btn btn-primary on-dark btn-lg">Simulate Merchant Scan</button>
+        <div class="codewell on-dark"><div class="t-micro" style="color:#C7C4E2;margin-bottom:2px">Backup Code</div><div class="t-monoCode">7F3-A2K</div></div>
+        <span class="badge b-sim on-dark">Prototype Control</span>
+      </div>
+      <span class="stage-tag">ON-DARK VARIANTS — INVERTED PRIMARY · BACKUPCODE WELL · SIMLABEL</span>
+    </div>
+
+    <div class="grid g2" style="margin-top:16px">
+      <div>
+        <div class="stage col">
+          <div>
+            <div class="t-caption" style="margin-bottom:6px">ProgressBar — 45%</div>
+            <div class="pbar"><i data-w="45%" style="width:0"></i></div>
+          </div>
+          <div>
+            <div class="t-caption" style="margin-bottom:6px">ProgressBar — complete</div>
+            <div class="pbar"><i class="done" data-w="100%" style="width:0"></i></div>
+          </div>
+          <div>
+            <div class="t-caption" style="margin-bottom:6px">Punch dots — 7 of 10, newest punch pops in</div>
+            <div class="punchrow">
+              <span class="punch fill"></span><span class="punch fill"></span><span class="punch fill"></span>
+              <span class="punch fill"></span><span class="punch fill"></span><span class="punch fill"></span>
+              <span class="punch fill pop"></span><span class="punch"></span><span class="punch"></span><span class="punch goal"></span>
+            </div>
+          </div>
+        </div>
+        <span class="stage-tag">PROGRESSBAR · PUNCH-DOT VARIANT</span>
+      </div>
+      <div>
+        <div class="stage col">
+          <div class="cluster">
+            <span class="stars" aria-label="4.5 out of 5 stars"><span class="star-f">★</span><span class="star-f">★</span><span class="star-f">★</span><span class="star-f">★</span><span class="star-h">★</span></span>
+            <span class="t-caption">4.5 (128)</span>
+          </div>
+          <div class="stars input" aria-label="Rating input, 4 selected"><span class="star-f">★</span><span class="star-f">★</span><span class="star-f">★</span><span class="star-f">★</span><span class="star-e">★</span></div>
+          <div class="cluster">
+            <span class="timer-pill">⏱ <span id="pill-timer">3:00</span></span>
+            <span class="timer-pill">Next Tuesday in 5 days</span>
+          </div>
+          <div class="codewell" style="align-self:flex-start"><div class="t-micro" style="color:#8B889F;margin-bottom:2px">Backup Code</div><div class="t-monoCode" style="color:#1E1B4B">9B1-C4X</div></div>
+        </div>
+        <span class="stage-tag">STARRATING · COUNTDOWN PILLS · BACKUPCODE (LIGHT)</span>
+      </div>
+    </div>
+
+    <div style="margin-top:16px">
+      <div class="stage">
+        <div class="pulse-card">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <div>
+              <div class="t-heading" style="color:#1E1B4B">Vintage Park</div>
+              <div class="t-caption">Houston · 9 active offers</div>
+            </div>
+            <div style="text-align:right">
+              <span class="t-monoData" style="font-size:20px;color:#1E1B4B;font-weight:700">87</span><span class="t-caption" style="color:#8B889F">/100</span>
+              <div class="t-micro" style="color:#8B889F">Prototype Data</div>
+            </div>
+          </div>
+          <div class="pbar" style="margin-top:10px;height:6px"><i class="done" data-w="87%" style="width:0"></i></div>
+          <div class="pulse-row"><span class="lbl">Active offers <span style="color:#8B889F">· 30%</span></span><span class="val">9/10</span><div class="minibar"><i data-w="90%" style="width:0"></i></div></div>
+          <div class="pulse-row"><span class="lbl">Freshness <span style="color:#8B889F">· 30%</span></span><span class="val">4h ago</span><div class="minibar"><i data-w="83%" style="width:0"></i></div></div>
+          <div class="pulse-row"><span class="lbl">Live offers <span style="color:#8B889F">· 20%</span></span><span class="val">2</span><div class="minibar"><i data-w="67%" style="width:0"></i></div></div>
+          <div class="pulse-row"><span class="lbl">Avg discount <span style="color:#8B889F">· 20%</span></span><span class="val">22%</span><div class="minibar"><i data-w="73%" style="width:0"></i></div></div>
+          <p class="t-caption" style="margin:12px 0 0">Deal Pulse reflects active offer count, freshness, live offers, and average discount value in this zone.</p>
+        </div>
+      </div>
+      <span class="stage-tag">DEALPULSESCORE — SCORE BAR + 4-COMPONENT BREAKDOWN, EVERY BAR DIRECT-LABELED</span>
+    </div>
+  </section>
+
+  <!-- ================= §7 QR ================= -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Spec §7</div>
+      <h2 class="disp">QR generation — deterministic pure SVG</h2>
+      <p class="sec-note">FNV-1a hash of the redemption ID seeds a mulberry32 stream over a 21×21 grid with fixed finder squares. The first two tiles below are generated from the same ID by two independent calls; the page compares their SVG output at load.</p>
+    </div>
+    <div class="stage" style="align-items:flex-start">
+      <div style="text-align:center"><div class="qr-tile" id="qr-a"></div><div class="stage-tag" style="margin-top:8px">RDM-7F3A2K · call 1</div></div>
+      <div style="text-align:center"><div class="qr-tile" id="qr-b"></div><div class="stage-tag" style="margin-top:8px">RDM-7F3A2K · call 2</div></div>
+      <div style="text-align:center"><div class="qr-tile" id="qr-c"></div><div class="stage-tag" style="margin-top:8px">RDM-9B1C4X</div></div>
+    </div>
+    <p class="sec-note" style="margin-top:10px">Determinism check: <strong id="qr-verdict">running…</strong></p>
+  </section>
+
+  <!-- ================= §8 MOLECULES ================= -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Spec §8</div>
+      <h2 class="disp">Key molecules</h2>
+      <p class="sec-note">Rendered with sample-roster data at the 430px prototype width.</p>
+    </div>
+    <div class="grid g2">
+      <div class="mcol">
+        <div class="card coupon">
+          <span class="avatar" style="background:#FEF3C7">🌮</span>
+          <div class="mid">
+            <div class="cluster" style="gap:6px;margin-bottom:4px">
+              <span class="badge b-verified">✓ Verified</span><span class="badge b-ends">Ends Today</span>
+            </div>
+            <div class="bizname">Tomball Tacos</div>
+            <div class="offer">25% off lunch, Tuesday 2–5 PM</div>
+            <div class="meta"><span>0.8 mi</span><span class="statusdot"><i style="background:#22C55E"></i>Open</span><span>Expires Jul 22</span></div>
+          </div>
+          <div class="disc-block"><div class="val">25%</div><div class="off">OFF</div></div>
+        </div>
+
+        <div class="card coupon expired">
+          <span class="avatar" style="background:#E5E3F5">💐</span>
+          <div class="mid">
+            <div class="bizname">The Pressed Petal</div>
+            <div class="offer">15% off fresh bouquets</div>
+            <div class="meta"><span>Expired Jul 10</span></div>
+          </div>
+          <div class="disc-block"><div class="val">15%</div><div class="off">OFF</div></div>
+        </div>
+
+        <div class="card summarybar">
+          <div class="cell"><div class="num">12</div><div class="cap">Deals Nearby</div></div>
+          <div class="cell"><div class="num">3</div><div class="cap">Rewards</div></div>
+          <div class="cell"><div class="num save">$142</div><div class="cap">Saved</div></div>
+          <div class="cell"><div class="num">2</div><div class="cap">Expiring</div></div>
+        </div>
+
+        <div class="dealdrop">
+          <div class="t-micro" style="color:#F59E0B">Tuesday Deal Drop</div>
+          <div class="t-title" style="color:#fff;margin-top:4px">This week's featured local offers</div>
+          <div class="cluster" style="margin-top:10px">
+            <span class="timer-pill" style="background:rgba(255,255,255,.12);color:#fff">Next Tuesday in 5 days</span>
+          </div>
+          <div class="minicard">
+            <span class="avatar" style="width:40px;height:40px;font-size:22px;background:#D1FAE5">🥤</span>
+            <div style="flex:1;min-width:0">
+              <div class="bizname" style="font:500 12px/16px system-ui,sans-serif;color:#8B889F">Pinewood Juice &amp; Smoothie</div>
+              <div style="font:700 15px/20px ui-rounded,'SF Pro Rounded',system-ui,sans-serif;color:#1E1B4B">BOGO smoothies all afternoon</div>
+            </div>
+            <div class="disc-block"><div class="val" style="font-size:22px;line-height:24px">BOGO</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcol">
+        <div class="card punchcard">
+          <div class="head">
+            <span class="avatar" style="background:#FEF3C7">☕</span>
+            <div style="flex:1">
+              <div class="t-heading" style="color:#1E1B4B">Barrel &amp; Bean Coffee</div>
+              <div class="t-caption">Vintage Park · 0.3 mi</div>
+            </div>
+            <span class="badge b-member">★ Member</span>
+          </div>
+          <div class="punchrow">
+            <span class="punch fill"></span><span class="punch fill"></span><span class="punch fill"></span><span class="punch fill"></span>
+            <span class="punch fill"></span><span class="punch fill"></span><span class="punch fill"></span><span class="punch"></span>
+            <span class="punch"></span><span class="punch goal"></span>
+          </div>
+          <div class="foot">
+            <span class="t-monoData" style="color:#1E1B4B">7 of 10</span>
+            <span class="t-caption">3 more → Free 12oz drink</span>
+          </div>
+          <div class="cluster" style="margin-top:10px"><span class="badge b-ends" style="text-transform:none;letter-spacing:0">2× punch Wednesdays</span></div>
+        </div>
+
+        <div class="card punchcard complete">
+          <div class="head">
+            <span class="avatar" style="background:#FDE8E8">🍕</span>
+            <div style="flex:1">
+              <div class="t-heading" style="color:#1E1B4B">Lone Star Slice</div>
+              <div class="t-caption">UTSA Area · 1.2 mi</div>
+            </div>
+          </div>
+          <div class="punchrow">
+            <span class="punch fill"></span><span class="punch fill"></span><span class="punch fill"></span><span class="punch fill"></span><span class="punch goal fill"></span>
+          </div>
+          <div class="foot">
+            <span class="t-monoData" style="color:#047857">5 of 5 — complete</span>
+            <button class="btn btn-primary btn-sm">Redeem Reward</button>
+          </div>
+        </div>
+
+        <div class="card raised">
+          <div class="t-micro" style="color:#5B54A8">Smart Recommendation</div>
+          <div class="t-heading" style="color:#1E1B4B;margin:6px 0 4px">Increase Tuesday afternoon traffic</div>
+          <p class="t-body" style="color:#5A577A;margin:0">25% off any entrée, Tuesdays 2–5 PM, for customers within your Deal Zone.</p>
+          <div class="limits">
+            <div class="row"><span>Max discount</span><b>25%</b></div>
+            <div class="row"><span>Redemption limit</span><b>30</b></div>
+            <div class="row exposure"><span>Max exposure</span><b>Up to $113</b></div>
+          </div>
+          <p class="t-caption" style="font-style:italic;margin:0 0 14px">Your 2–5 PM sales run 40% below your daily average. A capped, time-boxed offer fills slow hours without discounting peak traffic.</p>
+          <button class="btn btn-primary btn-lg" style="width:100%">Approve Campaign</button>
+          <div class="cluster" style="justify-content:center;margin-top:6px">
+            <button class="btn btn-ghost btn-sm">Edit</button>
+            <button class="btn btn-ghost btn-sm">Skip</button>
+            <button class="btn btn-ghost btn-sm">Save for Later</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SIGNATURE SCREEN ================= -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Spec §8 · C-04</div>
+      <h2 class="disp">Signature screen — QR Redemption</h2>
+      <p class="sec-note">Full-bleed indigo gradient, pulsing amber ring, live mono countdown. At 30 seconds the timer turns amber; at 10 it turns red and blinks. The dashed block is the in-flow prototype control — no persona switch needed to demo a scan.</p>
+    </div>
+    <div class="phone">
+      <div class="screen">
+        <div class="tophead">
+          <span aria-hidden="true">‹</span>
+          <span class="t-micro" style="color:#C7C4E2">Active Redemption</span>
+          <span style="width:12px"></span>
+        </div>
+        <div style="text-align:center">
+          <div class="t-heading">Barrel &amp; Bean Coffee</div>
+          <div class="t-caption" style="color:#C7C4E2">25% off any handcrafted drink</div>
+        </div>
+        <div class="qr-hero"><div class="qr-tile" id="qr-hero"></div></div>
+        <div style="text-align:center">
+          <div class="t-monoTimer" id="hero-timer" aria-live="off">3:00</div>
+          <div class="t-micro" style="color:#C7C4E2">Time remaining</div>
+        </div>
+        <div class="codewell on-dark" style="align-self:stretch"><div class="t-micro" style="color:#C7C4E2;margin-bottom:2px">Backup Code</div><div class="t-monoCode">7F3-A2K</div></div>
+        <div class="proto-block">
+          <span class="badge b-sim on-dark">Prototype Control</span>
+          <div class="pc-title">Simulate Merchant Scan</div>
+          <div class="pc-sub">Tap to demo staff validation without switching to Business mode.</div>
+        </div>
+      </div>
+    </div>
+    <p class="sec-note" style="text-align:center;margin-top:12px">
+      <button class="btn btn-ghost btn-sm" id="jump-30" type="button">Specimen control: jump timer to 0:35</button>
+      <button class="btn btn-ghost btn-sm" id="restart" type="button">Restart at 3:00</button>
+    </p>
+  </section>
+
+  <footer>
+    Specimen for <code>stage2-design-system.md</code> · DealZone Stage 2 · All metrics shown are prototype data ·
+    Self-contained: system fonts, inline styles, computed SVG QR — zero external requests.
+  </footer>
+</div>
+
+<script>
+  // ---------- §2 swatch data ----------
+  const groups = [
+    ['Ink — identity', [['ink950','#141130'],['ink900','#1E1B4B'],['ink800','#2A2566'],['ink700','#3A3480'],['ink500','#5B54A8'],['ink300','#A9A5CE'],['ink100','#E5E3F5'],['ink50','#F2F1FA']]],
+    ['Accent — action & urgency', [['accent','#F59E0B'],['accentStrong','#B45309'],['accentSoft','#FEF3C7']]],
+    ['Trust — emerald', [['verified','#047857'],['verifiedBright','#10B981'],['verifiedSoft','#D1FAE5']]],
+    ['Surfaces — warm slate', [['paper','#F5F4F0'],['surface','#FFFFFF'],['sunken','#EDECE6'],['line','#E3E1D8'],['lineStrong','#CFCCBF']]],
+    ['Text', [['text','#1E1B4B'],['textSoft','#5A577A'],['textMuted','#8B889F'],['onDark','#FFFFFF'],['onDarkSoft','#C7C4E2']]],
+    ['Semantic & status', [['live','#E5484D'],['liveSoft','#FDE8E8'],['danger','#DC2626'],['expired','#9A97A8'],['open','#22C55E'],['closingSoon','#F59E0B'],['closed','#EF4444']]],
+  ];
+  document.getElementById('swatches').innerHTML = groups.map(([name, toks]) => `
+    <div class="swatch-group">
+      <div class="spec-label">${name.toUpperCase()}</div>
+      <div class="swatch-grid">${toks.map(([n, hex]) => `
+        <div class="swatch"><div class="chip" style="background:${hex}"></div>
+          <div class="info"><div class="name">${n}</div><div class="hex">${hex}</div></div></div>`).join('')}
+      </div>
+    </div>`).join('');
+
+  // ---------- §7 QR algorithm (spec-exact) ----------
+  function fnv1a(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h >>> 0;
+  }
+  function mulberry32(seed) {
+    return function () {
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function qrSVG(id, size) {
+    const N = 21, Q = 2, T = N + Q * 2;
+    const rand = mulberry32(fnv1a(id));
+    const zones = [[0, 0], [0, N - 7], [N - 7, 0]];
+    const finderState = (r, c) => {
+      for (const [zr, zc] of zones) {
+        const rr = r - zr, cc = c - zc;
+        if (rr >= -1 && rr <= 7 && cc >= -1 && cc <= 7) {
+          if (rr < 0 || rr > 6 || cc < 0 || cc > 6) return 'light';
+          const ring = rr === 0 || rr === 6 || cc === 0 || cc === 6;
+          const core = rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4;
+          return (ring || core) ? 'dark' : 'light';
+        }
+      }
+      return null;
+    };
+    let rects = '';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const f = finderState(r, c);
+      const dark = f ? f === 'dark' : rand() < 0.5;
+      if (dark) rects += `<rect x="${c + Q}" y="${r + Q}" width="1" height="1"/>`;
+    }
+    return `<svg viewBox="0 0 ${T} ${T}" width="${size}" height="${size}" shape-rendering="crispEdges" role="img" aria-label="Simulated QR code for ${id}"><rect width="${T}" height="${T}" fill="#fff"/><g fill="#1E1B4B">${rects}</g></svg>`;
+  }
+
+  const a = qrSVG('RDM-7F3A2K', 160), b = qrSVG('RDM-7F3A2K', 160), c = qrSVG('RDM-9B1C4X', 160);
+  document.getElementById('qr-a').innerHTML = a;
+  document.getElementById('qr-b').innerHTML = b;
+  document.getElementById('qr-c').innerHTML = c;
+  document.getElementById('qr-hero').innerHTML = qrSVG('RDM-7F3A2K', 176);
+  const verdict = document.getElementById('qr-verdict');
+  if (a === b && a !== c) { verdict.textContent = 'same ID → identical SVG, different ID → different SVG ✓'; verdict.style.color = '#047857'; }
+  else { verdict.textContent = 'FAILED — outputs did not behave deterministically'; verdict.style.color = '#DC2626'; }
+
+  // ---------- bars animate to their target width on load ----------
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w; });
+  }));
+
+  // ---------- countdown timers ----------
+  let heroSecs = 180, pillSecs = 180;
+  const heroEl = document.getElementById('hero-timer');
+  const pillEl = document.getElementById('pill-timer');
+  const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const heroWrap = document.querySelector('.qr-hero');
+  function tick() {
+    if (heroSecs > 0) heroSecs--;
+    pillSecs = pillSecs > 0 ? pillSecs - 1 : 180; // specimen pill loops
+    pillEl.textContent = fmt(pillSecs);
+    heroEl.textContent = heroSecs > 0 ? fmt(heroSecs) : 'Expired';
+    heroEl.classList.toggle('timer-final', heroSecs <= 10 && heroSecs > 0);
+    heroWrap.classList.toggle('expired', heroSecs <= 0);
+    heroEl.style.color = heroSecs <= 0 ? '#9A97A8' : heroSecs <= 10 ? '#E5484D' : heroSecs <= 30 ? '#F59E0B' : '#FFFFFF';
+    if (heroSecs === 30 || heroSecs === 10 || heroSecs === 0) heroEl.setAttribute('aria-live', 'polite');
+    else heroEl.setAttribute('aria-live', 'off');
+  }
+  setInterval(tick, 1000);
+  document.getElementById('jump-30').addEventListener('click', () => { heroSecs = 35; tick(); });
+  document.getElementById('restart').addEventListener('click', () => { heroSecs = 181; tick(); });
+</script>
