@@ -10,6 +10,7 @@
 - Added user-facing authentication errors and loading completion.
 - Added a safe `.env.example` without secrets.
 - Preserved the visual prototype as an explicit fallback when Supabase is not configured.
+- Prevented previously saved demo sessions from bypassing Supabase authentication.
 
 ## Next Stage 1 work
 

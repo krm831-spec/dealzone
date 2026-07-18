@@ -746,7 +746,13 @@ const loadFromLocalStorage=()=>{
     const saved=localStorage.getItem("dealzone-state");
     if(saved){
       const parsed=JSON.parse(saved);
-      return{...parsed,earnedRewards:EARNED_REWARDS};
+      return{
+        ...parsed,
+        earnedRewards:EARNED_REWARDS,
+        // A previously saved prototype session must never bypass real auth.
+        isAuthenticated:isSupabaseConfigured?false:Boolean(parsed.isAuthenticated),
+        user:isSupabaseConfigured?null:parsed.user
+      };
     }
   }catch(e){
     console.error("Failed to load state from localStorage",e);
