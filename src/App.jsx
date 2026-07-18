@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen } from "./screens/AuthScreens.jsx";
+import { supabase, signOut, isSupabaseConfigured } from "./services/api";
 
 const BUSINESSES = [
   { id:"bab", name:"Barrel & Bean Coffee", initials:"B&B", color:"#6B4C2A", bg:"#F5E6D3", category:"Coffee", dealZoneId:"vintage-park", address:"12340 Vintage Park Blvd, Houston TX", distanceMiles:0.3, hours:[{day:"Mon",open:"7:00 AM",close:"9:00 PM"},{day:"Tue",open:"7:00 AM",close:"9:00 PM"},{day:"Wed",open:"7:00 AM",close:"9:00 PM"},{day:"Thu",open:"7:00 AM",close:"9:00 PM"},{day:"Fri",open:"7:00 AM",close:"9:00 PM"},{day:"Sat",open:"8:00 AM",close:"8:00 PM"},{day:"Sun",open:"9:00 AM",close:"6:00 PM"}], isVerified:true, rating:4.8, reviewCount:342, description:"Specialty coffee and fresh pastries in the heart of Vintage Park.", ownerMessage:"We're so excited to welcome new neighbors this week. Come say hi — your first visit is on us with DealZone!" },
@@ -112,11 +114,11 @@ function Badge({ type }) { const icons={"NEW TUESDAY":"⭐","LIVE":"🔴","ENDS 
 function Stars({ r, size=14 }) { return <span style={{display:"inline-flex",gap:1}}>{[1,2,3,4,5].map(i=><span key={i} style={{color:i<=Math.round(r)?C.amber:C.muted,fontSize:size}}>★</span>)}</span>; }
 function Dots({ current, total, color=C.dusk }) { return <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>{Array.from({length:total}).map((_,i)=><div key={i} style={{width:14,height:14,borderRadius:"50%",backgroundColor:i<current?color:C.muted,border:`2px solid ${i<current?color:C.muted}`}}/>)}</div>; }
 function SimLabel({ label="SIMULATED" }) { return <span style={{...badgeStyle("SIMULATED"),fontSize:10}}>⚗ {label}</span>; }
-function Toast({ message, onDone }) { useEffect(()=>{const t=setTimeout(onDone,2200);return()=>clearTimeout(t);},[onDone]); return <div style={{position:"fixed",top:60,left:"50%",transform:"translateX(-50%)",backgroundColor:C.emerald,color:"white",padding:"10px 20px",borderRadius:10,fontSize:14,fontWeight:600,zIndex:100,whiteSpace:"nowrap",boxShadow:"0 4px 16px rgba(0,0,0,0.2)"}}>✓ {message}</div>; }
+function Toast({ message, onDone }) { useEffect(()=>{const t=setTimeout(onDone,2200);return()=>clearTimeout(t);},[onDone]); return <div style={{position:"fixed",top:60,left:"50%",transform:"translateX(-50%)",backgroundColor:C.emerald,color:"white",padding:"10px 20px",borderRadius:10,fontSize:14,fontWeight:600,zIndex:100,whiteSpace:"nowrap",boxShadow:"0 4px 16px rgba(0,0,0,0.2)"}} role="status" aria-live="polite" aria-atomic="true">✓ {message}</div>; }
 
 function WhyThisDeal({ reasons }) {
   const [open,setOpen]=useState(false);
-  return <div><button onClick={()=>setOpen(o=>!o)} style={{background:"none",border:"none",color:C.dusk,fontSize:12,fontWeight:600,cursor:"pointer",padding:0,display:"flex",alignItems:"center",gap:4}}>ℹ Why this deal? {open?"▲":"▼"}</button>{open&&<div style={{marginTop:6,backgroundColor:C.surface,borderRadius:8,padding:"8px 12px"}}>{reasons.map((r,i)=><div key={i} style={{fontSize:12,color:C.slate,marginBottom:3}}>• {r}</div>)}</div>}</div>;
+  return <div><button aria-label={open?"Hide why this deal":"Show why this deal"} aria-expanded={open} onClick={()=>setOpen(o=>!o)} style={{background:"none",border:"none",color:C.dusk,fontSize:12,fontWeight:600,cursor:"pointer",padding:0,display:"flex",alignItems:"center",gap:4}}>ℹ Why this deal? {open?"▲":"▼"}</button>{open&&<div style={{marginTop:6,backgroundColor:C.surface,borderRadius:8,padding:"8px 12px"}} role="region" aria-live="polite">{reasons.map((r,i)=><div key={i} style={{fontSize:12,color:C.slate,marginBottom:3}}>• {r}</div>)}</div>}</div>;
 }
 
 // ── CouponCard ─────────────────────────────────────────────────
@@ -129,7 +131,7 @@ function CouponCard({ coupon, onRedeem, onDetail, saved, onSave }) {
     <div style={{...card,boxShadow:getGlowStyle(coupon),marginBottom:14,opacity:isSoldOut||isExpired?0.6:1}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10}}>
         <div style={{display:"flex",alignItems:"center",gap:10}}>{b&&<Biz b={b} size={42}/>}<div><div style={{fontWeight:700,fontSize:14,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>{b?.name}</div><div style={{fontSize:12,color:C.slate}}>{b?.category} · {b?.distanceMiles} mi</div></div></div>
-        <div style={{display:"flex",alignItems:"center",gap:8}}>{b?.isVerified&&<span style={{fontSize:12,color:C.emerald,fontWeight:600}}>✓ Verified</span>}<button onClick={onSave} disabled={!canRedeem} style={{background:"none",border:"none",cursor:canRedeem?"pointer":"not-allowed",fontSize:20,color:saved?C.error:C.muted,padding:2,opacity:canRedeem?1:0.5}}>{saved?"♥":"♡"}</button></div>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>{b?.isVerified&&<span style={{fontSize:12,color:C.emerald,fontWeight:600}}>✓ Verified</span>}<button aria-label={saved?"Unsave coupon":"Save coupon"} onClick={onSave} disabled={!canRedeem} style={{background:"none",border:"none",cursor:canRedeem?"pointer":"not-allowed",fontSize:20,color:saved?C.error:C.muted,padding:2,opacity:canRedeem?1:0.5}}>{saved?"♥":"♡"}</button></div>
       </div>
       <div style={{marginBottom:8}}><div style={{fontSize:26,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif",lineHeight:1.1}}>{isSoldOut?"Sold Out":isExpired?"Expired":coupon.discountValue}</div><div style={{fontSize:13,color:C.slate,marginTop:2}}>{coupon.title}</div></div>
       {badges.length>0&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>{badges.map(b=><Badge key={b} type={b}/>)}</div>}
@@ -147,16 +149,16 @@ function CouponCard({ coupon, onRedeem, onDetail, saved, onSave }) {
 
 // ── HOME SCREEN ────────────────────────────────────────────────
 function HomeScreen({ state, dispatch }) {
+  const [searchQuery,setSearchQuery]=useState("");
+  const filteredCoupons=searchQuery.trim()===''?COUPONS.filter(c=>c.status==="active"):COUPONS.filter(c=>{const b=BUSINESSES.find(x=>x.id===c.businessId);const q=searchQuery.toLowerCase();return c.status==="active"&&(c.title.toLowerCase().includes(q)||c.description.toLowerCase().includes(q)||(b?.name||"").toLowerCase().includes(q));});
   return (
     <div style={{paddingBottom:80}}>
       <div style={{backgroundColor:C.night,padding:"12px 16px 14px",position:"sticky",top:0,zIndex:30}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{color:C.white,fontSize:14,fontWeight:700,fontFamily:"'DM Sans',sans-serif"}}>📍 Vintage Park</span><span style={{color:C.amber,fontSize:11}}>▼</span></div>
-          <span style={{color:C.white,fontSize:20}}>🔔</span>
+          <button aria-label="Notifications" style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer",padding:0}}>{state.unreadNotifications>0?'🔔':'🔔'}</button>
         </div>
-        <div style={{backgroundColor:"rgba(255,255,255,0.12)",borderRadius:10,padding:"9px 14px",display:"flex",alignItems:"center",gap:8,marginTop:10}}>
-          <span style={{color:"rgba(255,255,255,0.5)",fontSize:14}}>🔍</span><span style={{color:"rgba(255,255,255,0.4)",fontSize:14}}>Search deals, businesses…</span>
-        </div>
+        <input type="text" placeholder="Search deals, businesses…" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} aria-label="Search deals and businesses" style={{backgroundColor:"rgba(255,255,255,0.12)",borderRadius:10,padding:"9px 14px",display:"flex",alignItems:"center",gap:8,marginTop:10,width:"100%",border:"none",color:"rgba(255,255,255,0.9)",fontSize:14,fontFamily:"inherit"}}/>
       </div>
       <div style={{padding:"16px 16px 0"}}>
         <div style={{marginBottom:14}}><div style={{fontSize:22,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>Hey, Kristal 👋</div><div style={{fontSize:14,color:C.slate,marginTop:2}}>5 new deals nearby</div></div>
@@ -183,10 +185,10 @@ function HomeScreen({ state, dispatch }) {
           </div>
         </div>
         {/* Best Nearby */}
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:17,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>Best Nearby</div><button style={{background:"none",border:"none",color:C.dusk,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>See all</button></div>
-        {COUPONS.filter(c=>c.status==="active").map(coupon=>(
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:17,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>Best Nearby</div><button aria-label="See all deals" style={{background:"none",border:"none",color:C.dusk,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>See all</button></div>
+        {filteredCoupons.length>0?filteredCoupons.map(coupon=>(
           <CouponCard key={coupon.id} coupon={coupon} saved={state.savedCoupons.includes(coupon.id)} onSave={()=>dispatch({type:"TOGGLE_SAVE",couponId:coupon.id})} onRedeem={()=>dispatch({type:"START_REDEEM",couponId:coupon.id})} onDetail={()=>dispatch({type:"VIEW_COUPON",couponId:coupon.id})}/>
-        ))}
+        )):<div style={{padding:"20px 16px",textAlign:"center",color:C.slate}}>No deals match your search</div>}
         {/* Reward almost complete */}
         <div style={{fontSize:17,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif",marginBottom:12,marginTop:4}}>Reward Almost Complete</div>
         <div style={{...card,boxShadow:`0 0 0 2px ${C.emerald}50,0 0 10px ${C.emerald}20`}}>
@@ -210,9 +212,9 @@ function CouponDetailScreen({ couponId, state, dispatch }) {
   return (
     <div style={{paddingBottom:100}}>
       <div style={{backgroundColor:C.night,padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",position:"sticky",top:0,zIndex:30}}>
-        <button onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
+        <button aria-label="Go back" onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
         <div style={{color:C.white,fontWeight:700,fontSize:15,fontFamily:"'DM Sans',sans-serif"}}>Offer Details</div>
-        <div style={{display:"flex",gap:12}}><button onClick={()=>dispatch({type:"TOGGLE_SAVE",couponId:coupon.id})} style={{background:"none",border:"none",color:saved?C.error:C.white,fontSize:20,cursor:"pointer"}}>{saved?"♥":"♡"}</button><button style={{background:"none",border:"none",color:C.white,fontSize:18,cursor:"pointer"}}>⬆</button></div>
+        <div style={{display:"flex",gap:12}}><button aria-label={saved?"Unsave coupon":"Save coupon"} onClick={()=>dispatch({type:"TOGGLE_SAVE",couponId:coupon.id})} style={{background:"none",border:"none",color:saved?C.error:C.white,fontSize:20,cursor:"pointer"}}>{saved?"♥":"♡"}</button><button aria-label="Share offer" style={{background:"none",border:"none",color:C.white,fontSize:18,cursor:"pointer"}}>⬆</button></div>
       </div>
       <div style={{height:180,background:`linear-gradient(135deg,${b.bg} 0%,${b.color}40 100%)`,display:"flex",alignItems:"center",justifyContent:"center",position:"relative"}}>
         <div style={{textAlign:"center"}}><Biz b={b} size={80}/><div style={{fontSize:11,color:b.color,fontWeight:600,marginTop:8}}>📸 Photos coming soon</div></div>
@@ -291,9 +293,9 @@ function QRScreen({ couponId, dispatch }) {
   return (
     <div style={{minHeight:"100vh",backgroundColor:C.night,display:"flex",flexDirection:"column"}}>
       <div style={{padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <button onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
+        <button aria-label="Go back" onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
         <div style={{color:C.white,fontWeight:700,fontSize:15,fontFamily:"'DM Sans',sans-serif",letterSpacing:"0.05em"}}>REDEEM</div>
-        <button style={{background:"none",border:"none",color:C.white,fontSize:18,cursor:"pointer"}}>ℹ</button>
+        <button aria-label="Redemption info" style={{background:"none",border:"none",color:C.white,fontSize:18,cursor:"pointer"}}>ℹ</button>
       </div>
       <div style={{padding:"0 16px 12px",textAlign:"center"}}><div style={{color:C.white,fontWeight:700,fontSize:16,fontFamily:"'DM Sans',sans-serif"}}>{b.name}</div><div style={{color:"rgba(255,255,255,0.6)",fontSize:13,marginTop:2}}>{coupon.discountValue} · {coupon.title}</div></div>
       {stage==="ready"&&(
@@ -381,7 +383,7 @@ function ReviewScreen({ couponId, dispatch }) {
   return (
     <div style={{paddingBottom:100}}>
       <div style={{backgroundColor:C.night,padding:"12px 16px",display:"flex",alignItems:"center",gap:12,position:"sticky",top:0,zIndex:30}}>
-        <button onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
+        <button aria-label="Go back" onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
         <div style={{color:C.white,fontWeight:700,fontSize:15,fontFamily:"'DM Sans',sans-serif"}}>Leave a Review</div>
       </div>
       <div style={{padding:16}}>
@@ -452,7 +454,7 @@ function RewardBarcodeScreen({ rewardId, dispatch }) {
 
   return (
     <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,backgroundColor:C.night,display:"flex",flexDirection:"column",zIndex:50}}>
-      <div style={{padding:"16px 16px 0",display:"flex",justifyContent:"space-between",alignItems:"center"}}><button onClick={()=>dispatch({type:"CLOSE_REWARD"})} style={{background:"none",border:"none",color:C.white,fontSize:24,cursor:"pointer"}}>←</button><div style={{color:C.white,fontWeight:700,fontSize:15}}>Redeem Reward</div><div style={{width:24}}/></div>
+      <div style={{padding:"16px 16px 0",display:"flex",justifyContent:"space-between",alignItems:"center"}}><button aria-label="Close reward" onClick={()=>dispatch({type:"CLOSE_REWARD"})} style={{background:"none",border:"none",color:C.white,fontSize:24,cursor:"pointer"}}>←</button><div style={{color:C.white,fontWeight:700,fontSize:15}}>Redeem Reward</div><div style={{width:24}}/></div>
       <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"40px 20px",textAlign:"center"}}>
         {reward&&<><div style={{marginBottom:20}}><Biz b={biz} size={64}/></div>
           <div style={{fontSize:18,fontWeight:700,color:C.white,fontFamily:"'DM Sans',sans-serif",marginBottom:6}}>{biz.name}</div>
@@ -489,11 +491,11 @@ function ErrorModal({ error, onRetry, onDismiss }) {
   };
   const e = errorMessages[error] || { title: "Error", message: "Something went wrong. Please try again.", icon: "❌" };
   return (
-    <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,backgroundColor:"rgba(0,0,0,0.5)",display:"flex",alignItems:"flex-end",zIndex:100}}>
+    <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,backgroundColor:"rgba(0,0,0,0.5)",display:"flex",alignItems:"flex-end",zIndex:100}} role="dialog" aria-labelledby="error-title">
       <div style={{width:"100%",backgroundColor:C.card,borderRadius:"20px 20px 0 0",padding:"24px 20px",maxWidth:430,margin:"0 auto"}}>
         <div style={{fontSize:40,textAlign:"center",marginBottom:12}}>{e.icon}</div>
-        <div style={{fontSize:18,fontWeight:700,color:C.ink,textAlign:"center",marginBottom:8,fontFamily:"'DM Sans',sans-serif"}}>{e.title}</div>
-        <div style={{fontSize:14,color:C.slate,textAlign:"center",marginBottom:20,lineHeight:1.5}}>{e.message}</div>
+        <div id="error-title" style={{fontSize:18,fontWeight:700,color:C.ink,textAlign:"center",marginBottom:8,fontFamily:"'DM Sans',sans-serif"}}>{e.title}</div>
+        <div style={{fontSize:14,color:C.slate,textAlign:"center",marginBottom:20,lineHeight:1.5}} aria-live="polite" aria-atomic="true">{e.message}</div>
         <div style={{display:"flex",gap:10}}>
           {onRetry&&<button onClick={onRetry} style={{...primaryBtn,flex:1}}>Try Again</button>}
           <button onClick={onDismiss} style={{...secondaryBtn,flex:1}}>Dismiss</button>
@@ -521,9 +523,11 @@ function LoadingSkeleton() {
 
 // ── PROFILE ────────────────────────────────────────────────────
 function ProfileScreen({ state, dispatch }) {
+  const user=state.user||{email:"User",name:"Profile"};
+  const initial=(user.name||user.email||"U").charAt(0).toUpperCase();
   return (
     <div style={{paddingBottom:80,backgroundColor:C.surface,minHeight:"100vh"}}>
-      <div style={{backgroundColor:C.night,padding:"24px 16px 20px",textAlign:"center"}}><div style={{width:64,height:64,borderRadius:"50%",backgroundColor:C.amber,display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif",margin:"0 auto 10px"}}>K</div><div style={{color:C.white,fontWeight:700,fontSize:17,fontFamily:"'DM Sans',sans-serif"}}>Kristal M.</div><div style={{color:"rgba(255,255,255,0.5)",fontSize:13}}>Member since July 2026</div></div>
+      <div style={{backgroundColor:C.night,padding:"24px 16px 20px",textAlign:"center"}}><div style={{width:64,height:64,borderRadius:"50%",backgroundColor:C.amber,display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif",margin:"0 auto 10px"}}>{initial}</div><div style={{color:C.white,fontWeight:700,fontSize:17,fontFamily:"'DM Sans',sans-serif"}}>{user.name||user.email}</div><div style={{color:"rgba(255,255,255,0.5)",fontSize:13}}>Member since July 2026</div></div>
       <div style={{padding:16}}>
         <div style={{...card,marginBottom:12}}>
           <div style={{fontSize:14,fontWeight:700,color:C.ink,marginBottom:12,fontFamily:"'DM Sans',sans-serif"}}>Savings Timeline</div>
@@ -537,7 +541,8 @@ function ProfileScreen({ state, dispatch }) {
           <div style={{fontSize:13,fontWeight:700,color:C.ink,marginBottom:12}}>About DealZone</div>
           <div style={{fontSize:13,color:C.slate,lineHeight:1.6}}>Local deals, rewards, and verified reviews — Stage 3 prototype, all 10 customer flows.</div>
         </div>
-        <div style={{fontSize:12,color:C.slate,textAlign:"center"}}>DealZone Prototype · Stage 3 · All flows complete</div>
+        <button onClick={async()=>{try{if(isSupabaseConfigured)await signOut();}finally{dispatch({type:"SIGN_OUT"});}}} style={{...primaryBtn,backgroundColor:C.error}}>Sign Out</button>
+        <div style={{fontSize:12,color:C.slate,textAlign:"center",marginTop:16}}>DealZone Prototype · Stage 4 · Backend & Auth</div>
       </div>
     </div>
   );
@@ -560,7 +565,7 @@ function CommunityScreen({ dispatch }) {
         <div style={{color:C.white,fontSize:17,fontWeight:800,fontFamily:"'DM Sans',sans-serif",marginBottom:12}}>Community</div>
         <div style={{display:"flex",gap:8,marginBottom:12}}>
           {["newest","helpful","rating"].map(s=>(
-            <button key={s} onClick={()=>setSort(s)} style={{background:"none",border:`1px solid ${sort===s?C.amber:"rgba(255,255,255,0.3)"}`,color:C.white,borderRadius:8,padding:"8px 12px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>{s==="newest"?"Newest":s==="helpful"?"👍 Helpful":"⭐ Highest"}</button>
+            <button key={s} aria-label={`Sort by ${s==="newest"?"newest reviews":s==="helpful"?"most helpful reviews":"highest rated reviews"}`} aria-pressed={sort===s} onClick={()=>setSort(s)} style={{background:"none",border:`1px solid ${sort===s?C.amber:"rgba(255,255,255,0.3)"}`,color:C.white,borderRadius:8,padding:"8px 12px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>{s==="newest"?"Newest":s==="helpful"?"👍 Helpful":"⭐ Highest"}</button>
           ))}
         </div>
       </div>
@@ -601,9 +606,9 @@ function CommunityScreen({ dispatch }) {
           </div>
         );})}
       </div>
-      {selectedReview&&<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,backgroundColor:"rgba(0,0,0,0.5)",display:"flex",alignItems:"flex-end",zIndex:100,maxWidth:430,margin:"0 auto"}}>
+      {selectedReview&&<div style={{position:"fixed",top:0,left:0,right:0,bottom:0,backgroundColor:"rgba(0,0,0,0.5)",display:"flex",alignItems:"flex-end",zIndex:100,maxWidth:430,margin:"0 auto"}} role="dialog" aria-label="Review details">
         <div style={{width:"100%",backgroundColor:C.card,borderRadius:"20px 20px 0 0",padding:"24px 20px",maxWidth:430,margin:"0 auto"}}>
-          <button onClick={()=>setSelectedReview(null)} style={{position:"absolute",top:12,right:12,background:"none",border:"none",fontSize:24,cursor:"pointer",color:C.slate}}>✕</button>
+          <button aria-label="Close review" onClick={()=>setSelectedReview(null)} style={{position:"absolute",top:12,right:12,background:"none",border:"none",fontSize:24,cursor:"pointer",color:C.slate}}>✕</button>
           {review&&reviewBiz&&<>
             <div style={{display:"flex",gap:12,marginBottom:16}}>
               <div style={{width:48,height:48,borderRadius:"50%",backgroundColor:review.authorColor,display:"flex",alignItems:"center",justifyContent:"center",color:"white",fontWeight:700,fontSize:14}}>{review.authorInitials}</div>
@@ -647,12 +652,12 @@ function ZonesScreen({ dispatch }) {
         <div style={{color:C.white,fontSize:17,fontWeight:800,fontFamily:"'DM Sans',sans-serif",marginBottom:12}}>Deal Zones</div>
         <div style={{display:"flex",gap:8,overflowX:"auto",paddingBottom:8}}>
           {categories.map(cat=>(
-            <button key={cat} onClick={()=>setFilter(cat)} style={{backgroundColor:filter===cat?C.amber:"rgba(255,255,255,0.1)",color:filter===cat?C.ink:"rgba(255,255,255,0.7)",border:"none",borderRadius:20,padding:"6px 14px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>{cat.charAt(0).toUpperCase()+cat.slice(1)}</button>
+            <button key={cat} aria-label={`Filter by ${cat} category`} aria-pressed={filter===cat} onClick={()=>setFilter(cat)} style={{backgroundColor:filter===cat?C.amber:"rgba(255,255,255,0.1)",color:filter===cat?C.ink:"rgba(255,255,255,0.7)",border:"none",borderRadius:20,padding:"6px 14px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>{cat.charAt(0).toUpperCase()+cat.slice(1)}</button>
           ))}
         </div>
         <div style={{display:"flex",gap:8,marginTop:10}}>
-          <button onClick={()=>setSort("popularity")} style={{flex:1,background:"none",border:`1px solid ${sort==="popularity"?C.amber:"rgba(255,255,255,0.3)"}`,color:C.white,borderRadius:8,padding:"8px 12px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{sort==="popularity"?"⭐ Most Popular":"Popular"}</button>
-          <button onClick={()=>setSort("deals")} style={{flex:1,background:"none",border:`1px solid ${sort==="deals"?C.amber:"rgba(255,255,255,0.3)"}`,color:C.white,borderRadius:8,padding:"8px 12px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{sort==="deals"?"🎁 Most Deals":"Deals"}</button>
+          <button aria-label="Sort by popularity" aria-pressed={sort==="popularity"} onClick={()=>setSort("popularity")} style={{flex:1,background:"none",border:`1px solid ${sort==="popularity"?C.amber:"rgba(255,255,255,0.3)"}`,color:C.white,borderRadius:8,padding:"8px 12px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{sort==="popularity"?"⭐ Most Popular":"Popular"}</button>
+          <button aria-label="Sort by number of deals" aria-pressed={sort==="deals"} onClick={()=>setSort("deals")} style={{flex:1,background:"none",border:`1px solid ${sort==="deals"?C.amber:"rgba(255,255,255,0.3)"}`,color:C.white,borderRadius:8,padding:"8px 12px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{sort==="deals"?"🎁 Most Deals":"Deals"}</button>
         </div>
       </div>
       <div style={{padding:16}}>
@@ -689,7 +694,7 @@ function ZoneDetailScreen({ zoneId, state, dispatch }) {
   return (
     <div style={{paddingBottom:80}}>
       <div style={{backgroundColor:C.night,padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",position:"sticky",top:0,zIndex:30}}>
-        <button onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
+        <button aria-label="Go back" onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
         <div style={{color:C.white,fontWeight:700,fontSize:15,fontFamily:"'DM Sans',sans-serif"}}>{zone.name}</div>
         <div style={{width:20}}/>
       </div>
@@ -736,9 +741,25 @@ function CustomerNav({ active, dispatch }) {
 }
 
 // ── REDUCER ────────────────────────────────────────────────────
-const init = { screen:"home", activeTab:"home", couponId:null, rewardId:null, zoneId:null, amountSaved:0, savedCoupons:[], redemptions:[], earnedRewards:EARNED_REWARDS, isLoading:false, error:null };
+const loadFromLocalStorage=()=>{
+  try{
+    const saved=localStorage.getItem("dealzone-state");
+    if(saved){
+      const parsed=JSON.parse(saved);
+      return{...parsed,earnedRewards:EARNED_REWARDS};
+    }
+  }catch(e){
+    console.error("Failed to load state from localStorage",e);
+  }
+  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null};
+};
+const init=loadFromLocalStorage();
 function reducer(s,a) {
   switch(a.type) {
+    case "SIGN_UP_SUCCESS": return {...s,isAuthenticated:true,user:a.user,screen:"home",activeTab:"home"};
+    case "SIGN_IN_SUCCESS": return {...s,isAuthenticated:true,user:a.user,screen:"home",activeTab:"home"};
+    case "SIGN_OUT": return {...s,isAuthenticated:false,user:null,screen:"home",activeTab:"home"};
+    case "SWITCH_AUTH_SCREEN": return {...s,authScreen:a.authScreen,authEmail:a.authEmail||s.authEmail};
     case "SET_TAB": return {...s,activeTab:a.tab,screen:a.tab,error:null,zoneId:null};
     case "VIEW_COUPON": return {...s,screen:"coupon-detail",couponId:a.couponId,error:null};
     case "VIEW_ZONE": return {...s,screen:"zone-detail",zoneId:a.zoneId,error:null};
@@ -763,9 +784,38 @@ function reducer(s,a) {
 // ── APP ROOT ───────────────────────────────────────────────────
 export default function App() {
   const [state,setState]=useState(init);
+  useEffect(()=>{
+    if(!isSupabaseConfigured) return;
+    let active=true;
+    supabase.auth.getSession().then(({data})=>{
+      if(active&&data.session){
+        const u=data.session.user;
+        setState(prev=>reducer(prev,{type:"SIGN_IN_SUCCESS",user:{email:u.email,name:u.user_metadata?.name||u.email?.split("@")[0]}}));
+      }
+    });
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
+      if(!active)return;
+      if(session){const u=session.user;setState(prev=>reducer(prev,{type:"SIGN_IN_SUCCESS",user:{email:u.email,name:u.user_metadata?.name||u.email?.split("@")[0]}}));}
+      else setState(prev=>reducer(prev,{type:"SIGN_OUT"}));
+    });
+    return()=>{active=false;subscription.unsubscribe();};
+  },[]);
+  useEffect(()=>{
+    try{
+      const stateToSave={screen:state.screen,activeTab:state.activeTab,couponId:state.couponId,rewardId:state.rewardId,zoneId:state.zoneId,amountSaved:state.amountSaved,savedCoupons:state.savedCoupons,redemptions:state.redemptions,isLoading:state.isLoading,error:state.error,unreadNotifications:state.unreadNotifications,isAuthenticated:state.isAuthenticated,user:state.user,authScreen:state.authScreen,authEmail:state.authEmail};
+      localStorage.setItem("dealzone-state",JSON.stringify(stateToSave));
+    }catch(e){
+      console.error("Failed to save state to localStorage",e);
+    }
+  },[state]);
   const dispatch=a=>setState(prev=>reducer(prev,a));
-  const {screen,activeTab,couponId,amountSaved}=state;
+  const {screen,activeTab,couponId,amountSaved,isAuthenticated,authScreen,authEmail}=state;
   const render=()=>{
+    if(!isAuthenticated){
+      if(authScreen==="splash") return <SplashScreen onGetStarted={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})} onSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>;
+      if(authScreen==="verify") return <EmailVerificationScreen email={authEmail}/>;
+      return authScreen==="signup"?<SignUpScreen onSignUpSuccess={(user)=>{if(user.session){dispatch({type:"SIGN_UP_SUCCESS",user:{email:user.email,name:user.name}});}else{dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"verify",authEmail:user.email});}}} onSwitchToSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>:<SignInScreen onSignInSuccess={(session)=>dispatch({type:"SIGN_IN_SUCCESS",user:{email:session?.user?.email,name:session?.user?.user_metadata?.name||session?.user?.email?.split("@")[0]}})} onSwitchToSignUp={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})}/>;
+    }
     switch(screen){
       case "home": return <HomeScreen state={state} dispatch={dispatch}/>;
       case "zones": return <ZonesScreen dispatch={dispatch}/>;
@@ -788,7 +838,7 @@ export default function App() {
         <Logo size={40}/>
       </div>
       {render()}
-      {screen!=="qr-redeem"&&screen!=="redeem-success"&&screen!=="submit-review"&&<CustomerNav active={activeTab} dispatch={dispatch}/>}
+      {isAuthenticated&&screen!=="qr-redeem"&&screen!=="redeem-success"&&screen!=="submit-review"&&<CustomerNav active={activeTab} dispatch={dispatch}/>}
     </div>
   );
 }
