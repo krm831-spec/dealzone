@@ -52,6 +52,25 @@ const ZONES_MOCK = [
   { id:"waterfront", name:"Waterfront", description:"Casual dining with river views", dealCount:5, businessCount:3, distanceMiles:2.5, popularity:71, categories:["Dining","Coffee"] },
 ];
 
+const MERCHANT_ANALYTICS_MOCK = {
+  business_id: "demo-business",
+  total_redemptions: 247,
+  total_amount_given: 1240.50,
+  active_campaigns: 5,
+  views_this_week: 1203,
+  redeems_this_week: 45,
+  conversion_rate: 3.7,
+  roi_estimate: 2.4,
+  top_performing_coupon: "BOGO Coffee",
+  customer_count: 156
+};
+
+const MERCHANT_COUPONS_MOCK = [
+  { id: "m1", businessId: "demo-business", title: "20% OFF Coffee", offerType: "percent", discountValue: "20% OFF", status: "active", isLive: true, validDays: ["Mon","Tue","Wed","Thu","Fri"], expiryDate: "2026-07-31", views: 342, redeems: 28, roi: 2.1 },
+  { id: "m2", businessId: "demo-business", title: "BOGO Pastry", offerType: "bogo", discountValue: "BOGO", status: "active", isLive: false, validDays: ["Sat","Sun"], expiryDate: "2026-08-15", views: 156, redeems: 12, roi: 1.8 },
+  { id: "m3", businessId: "demo-business", title: "Free Upgrade", offerType: "freeItem", discountValue: "FREE", status: "paused", isLive: false, validDays: ["Wed"], expiryDate: "2026-07-25", views: 89, redeems: 0, roi: 0 },
+];
+
 // ── Helpers ────────────────────────────────────────────────────
 function deriveIsOpen(hours) {
   const days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], now=new Date(), dayName=days[now.getDay()], entry=hours.find(h=>h.day===dayName);
