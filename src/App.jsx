@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen } from "./screens/AuthScreens.jsx";
 import { supabase, signOut, isSupabaseConfigured } from "./services/api";
-import { useBusinesses, useAllCoupons, useZones, useReviews } from "./hooks/useSupabase";
+import { useBusinesses, useAllCoupons, useZones, useReviews, useSaveCoupon } from "./hooks/useSupabase";
 
 const BUSINESSES_MOCK = [
   { id:"bab", name:"Barrel & Bean Coffee", initials:"B&B", color:"#6B4C2A", bg:"#F5E6D3", category:"Coffee", dealZoneId:"vintage-park", address:"12340 Vintage Park Blvd, Houston TX", distanceMiles:0.3, hours:[{day:"Mon",open:"7:00 AM",close:"9:00 PM"},{day:"Tue",open:"7:00 AM",close:"9:00 PM"},{day:"Wed",open:"7:00 AM",close:"9:00 PM"},{day:"Thu",open:"7:00 AM",close:"9:00 PM"},{day:"Fri",open:"7:00 AM",close:"9:00 PM"},{day:"Sat",open:"8:00 AM",close:"8:00 PM"},{day:"Sun",open:"9:00 AM",close:"6:00 PM"}], isVerified:true, rating:4.8, reviewCount:342, description:"Specialty coffee and fresh pastries in the heart of Vintage Park.", ownerMessage:"We're so excited to welcome new neighbors this week. Come say hi — your first visit is on us with DealZone!" },
@@ -149,7 +149,7 @@ function CouponCard({ coupon, onRedeem, onDetail, saved, onSave }) {
 }
 
 // ── HOME SCREEN ────────────────────────────────────────────────
-function HomeScreen({ state, dispatch }) {
+function HomeScreen({ state, dispatch, onToggleSave }) {
   const [searchQuery,setSearchQuery]=useState("");
   const filteredCoupons=searchQuery.trim()===''?COUPONS.filter(c=>c.status==="active"):COUPONS.filter(c=>{const b=BUSINESSES.find(x=>x.id===c.businessId);const q=searchQuery.toLowerCase();return c.status==="active"&&(c.title.toLowerCase().includes(q)||c.description.toLowerCase().includes(q)||(b?.name||"").toLowerCase().includes(q));});
   return (
@@ -188,7 +188,7 @@ function HomeScreen({ state, dispatch }) {
         {/* Best Nearby */}
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}><div style={{fontSize:17,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>Best Nearby</div><button aria-label="See all deals" style={{background:"none",border:"none",color:C.dusk,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>See all</button></div>
         {filteredCoupons.length>0?filteredCoupons.map(coupon=>(
-          <CouponCard key={coupon.id} coupon={coupon} saved={state.savedCoupons.includes(coupon.id)} onSave={()=>dispatch({type:"TOGGLE_SAVE",couponId:coupon.id})} onRedeem={()=>dispatch({type:"START_REDEEM",couponId:coupon.id})} onDetail={()=>dispatch({type:"VIEW_COUPON",couponId:coupon.id})}/>
+          <CouponCard key={coupon.id} coupon={coupon} saved={state.savedCoupons.includes(coupon.id)} onSave={()=>onToggleSave(coupon.id)} onRedeem={()=>dispatch({type:"START_REDEEM",couponId:coupon.id})} onDetail={()=>dispatch({type:"VIEW_COUPON",couponId:coupon.id})}/>
         )):<div style={{padding:"20px 16px",textAlign:"center",color:C.slate}}>No deals match your search</div>}
         {/* Reward almost complete */}
         <div style={{fontSize:17,fontWeight:800,color:C.ink,fontFamily:"'DM Sans',sans-serif",marginBottom:12,marginTop:4}}>Reward Almost Complete</div>
@@ -206,7 +206,7 @@ function HomeScreen({ state, dispatch }) {
 }
 
 // ── COUPON DETAIL ──────────────────────────────────────────────
-function CouponDetailScreen({ couponId, state, dispatch }) {
+function CouponDetailScreen({ couponId, state, dispatch, onToggleSave }) {
   const coupon=COUPONS.find(c=>c.id===couponId), b=coupon?BUSINESSES.find(x=>x.id===coupon.businessId):null;
   if(!coupon||!b) return null;
   const { reviews } = useReviews(b.id, REVIEWS_MOCK.filter(r=>r.businessId===b.id));
@@ -216,7 +216,7 @@ function CouponDetailScreen({ couponId, state, dispatch }) {
       <div style={{backgroundColor:C.night,padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",position:"sticky",top:0,zIndex:30}}>
         <button aria-label="Go back" onClick={()=>dispatch({type:"GO_BACK"})} style={{background:"none",border:"none",color:C.white,fontSize:20,cursor:"pointer"}}>←</button>
         <div style={{color:C.white,fontWeight:700,fontSize:15,fontFamily:"'DM Sans',sans-serif"}}>Offer Details</div>
-        <div style={{display:"flex",gap:12}}><button aria-label={saved?"Unsave coupon":"Save coupon"} onClick={()=>dispatch({type:"TOGGLE_SAVE",couponId:coupon.id})} style={{background:"none",border:"none",color:saved?C.error:C.white,fontSize:20,cursor:"pointer"}}>{saved?"♥":"♡"}</button><button aria-label="Share offer" style={{background:"none",border:"none",color:C.white,fontSize:18,cursor:"pointer"}}>⬆</button></div>
+        <div style={{display:"flex",gap:12}}><button aria-label={saved?"Unsave coupon":"Save coupon"} onClick={()=>onToggleSave(coupon.id)} style={{background:"none",border:"none",color:saved?C.error:C.white,fontSize:20,cursor:"pointer"}}>{saved?"♥":"♡"}</button><button aria-label="Share offer" style={{background:"none",border:"none",color:C.white,fontSize:18,cursor:"pointer"}}>⬆</button></div>
       </div>
       <div style={{height:180,background:`linear-gradient(135deg,${b.bg} 0%,${b.color}40 100%)`,display:"flex",alignItems:"center",justifyContent:"center",position:"relative"}}>
         <div style={{textAlign:"center"}}><Biz b={b} size={80}/><div style={{fontSize:11,color:b.color,fontWeight:600,marginTop:8}}>📸 Photos coming soon</div></div>
@@ -265,7 +265,7 @@ function CouponDetailScreen({ couponId, state, dispatch }) {
         ))}
         <div style={{display:"flex",flexDirection:"column",gap:10,marginTop:8}}>
           <button onClick={()=>dispatch({type:"START_REDEEM",couponId:coupon.id})} style={primaryBtn}>Redeem Now</button>
-          <button onClick={()=>dispatch({type:"TOGGLE_SAVE",couponId:coupon.id})} style={secondaryBtn}>{saved?"Saved ♥":"Save for Later"}</button>
+          <button onClick={()=>onToggleSave(coupon.id)} style={secondaryBtn}>{saved?"Saved ♥":"Save for Later"}</button>
         </div>
       </div>
     </div>
@@ -797,11 +797,32 @@ export default function App() {
   const { businesses: BUSINESSES } = useBusinesses(BUSINESSES_MOCK);
   const { coupons: COUPONS } = useAllCoupons(COUPONS_MOCK);
   const { zones: ZONES } = useZones(ZONES_MOCK);
+  const { saveCoupon, unsaveCoupon } = useSaveCoupon();
 
   // Use mock data for reviews, punch cards, and earned rewards for now
   const REVIEWS = REVIEWS_MOCK;
   const PUNCH_CARDS = PUNCH_CARDS_MOCK;
   const EARNED_REWARDS = EARNED_REWARDS_MOCK;
+
+  // Handler for saving/unsaving coupons with Supabase sync
+  const handleToggleSaveCoupon = (couponId) => {
+    // Always update local state for immediate UI feedback
+    dispatch({ type: "TOGGLE_SAVE", couponId });
+
+    // If user is authenticated, also sync to Supabase
+    if (state.isAuthenticated && state.user && isSupabaseConfigured) {
+      const isSaved = state.savedCoupons.includes(couponId);
+      if (isSaved) {
+        unsaveCoupon(state.user.id || state.user.email, couponId).catch(err =>
+          console.error("Failed to unsave coupon in Supabase:", err)
+        );
+      } else {
+        saveCoupon(state.user.id || state.user.email, couponId).catch(err =>
+          console.error("Failed to save coupon in Supabase:", err)
+        );
+      }
+    }
+  };
 
   useEffect(()=>{
     if(!isSupabaseConfigured) return;
@@ -836,18 +857,18 @@ export default function App() {
       return authScreen==="signup"?<SignUpScreen onSignUpSuccess={(user)=>{if(user.session){dispatch({type:"SIGN_UP_SUCCESS",user:{email:user.email,name:user.name}});}else{dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"verify",authEmail:user.email});}}} onSwitchToSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>:<SignInScreen onSignInSuccess={(session)=>dispatch({type:"SIGN_IN_SUCCESS",user:{email:session?.user?.email,name:session?.user?.user_metadata?.name||session?.user?.email?.split("@")[0]}})} onSwitchToSignUp={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})}/>;
     }
     switch(screen){
-      case "home": return <HomeScreen state={state} dispatch={dispatch}/>;
+      case "home": return <HomeScreen state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
       case "zones": return <ZonesScreen dispatch={dispatch}/>;
       case "zone-detail": return <ZoneDetailScreen zoneId={state.zoneId} state={state} dispatch={dispatch}/>;
       case "rewards": return <RewardsScreen state={state} dispatch={dispatch}/>;
       case "community": return <CommunityScreen dispatch={dispatch}/>;
       case "profile": return <ProfileScreen state={state} dispatch={dispatch}/>;
-      case "coupon-detail": return <CouponDetailScreen couponId={couponId} state={state} dispatch={dispatch}/>;
+      case "coupon-detail": return <CouponDetailScreen couponId={couponId} state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
       case "qr-redeem": return <QRScreen couponId={couponId} dispatch={dispatch}/>;
       case "redeem-success": return <SuccessScreen couponId={couponId} amountSaved={amountSaved} dispatch={dispatch}/>;
       case "submit-review": return <ReviewScreen couponId={couponId} dispatch={dispatch}/>;
       case "reward-barcode": return <RewardBarcodeScreen rewardId={state.rewardId} dispatch={dispatch}/>;
-      default: return <HomeScreen state={state} dispatch={dispatch}/>;
+      default: return <HomeScreen state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
     }
   };
   return (
