@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen } from "./screens/AuthScreens.jsx";
 import { supabase, signOut, isSupabaseConfigured } from "./services/api";
-import { useBusinesses, useAllCoupons, useZones, useReviews, useSaveCoupon } from "./hooks/useSupabase";
+import { useBusinesses, useAllCoupons, useZones, useReviews, useSaveCoupon, useCreateRedemption, useCreateReview } from "./hooks/useSupabase";
 
 const BUSINESSES_MOCK = [
   { id:"bab", name:"Barrel & Bean Coffee", initials:"B&B", color:"#6B4C2A", bg:"#F5E6D3", category:"Coffee", dealZoneId:"vintage-park", address:"12340 Vintage Park Blvd, Houston TX", distanceMiles:0.3, hours:[{day:"Mon",open:"7:00 AM",close:"9:00 PM"},{day:"Tue",open:"7:00 AM",close:"9:00 PM"},{day:"Wed",open:"7:00 AM",close:"9:00 PM"},{day:"Thu",open:"7:00 AM",close:"9:00 PM"},{day:"Fri",open:"7:00 AM",close:"9:00 PM"},{day:"Sat",open:"8:00 AM",close:"8:00 PM"},{day:"Sun",open:"9:00 AM",close:"6:00 PM"}], isVerified:true, rating:4.8, reviewCount:342, description:"Specialty coffee and fresh pastries in the heart of Vintage Park.", ownerMessage:"We're so excited to welcome new neighbors this week. Come say hi — your first visit is on us with DealZone!" },
@@ -273,7 +273,7 @@ function CouponDetailScreen({ couponId, state, dispatch, onToggleSave }) {
 }
 
 // ── QR REDEMPTION ──────────────────────────────────────────────
-function QRScreen({ couponId, dispatch }) {
+function QRScreen({ couponId, dispatch, onCompleteRedemption }) {
   const coupon=COUPONS.find(c=>c.id===couponId), b=coupon?BUSINESSES.find(x=>x.id===coupon.businessId):null;
   const [stage,setStage]=useState("ready"), [secs,setSecs]=useState(180), [modal,setModal]=useState(false), [errorType,setErrorType]=useState(null);
   const timer=useRef(null), code="X4K9-R2";
@@ -287,7 +287,7 @@ function QRScreen({ couponId, dispatch }) {
       if(coupon.expiryDate<today) { setErrorType("expired"); }
       else if(coupon.status==="sold_out" || (coupon.remainingQty!==null && coupon.remainingQty<=0)) { setErrorType("sold_out"); }
       else if(Math.random()>0.7) { setErrorType("network_error"); }
-      else { dispatch({type:"COMPLETE_REDEEM",couponId,amountSaved:coupon?.amountSavedEstimate||2.5}); }
+      else { onCompleteRedemption(couponId,coupon?.amountSavedEstimate||2.5); }
       dispatch({type:"CLEAR_LOADING"});
     },1200);
   };
@@ -369,11 +369,22 @@ function SuccessScreen({ couponId, amountSaved, dispatch }) {
 }
 
 // ── SUBMIT REVIEW ──────────────────────────────────────────────
-function ReviewScreen({ couponId, dispatch }) {
+function ReviewScreen({ couponId, dispatch, onSubmitReview }) {
   const coupon=COUPONS.find(c=>c.id===couponId), b=coupon?BUSINESSES.find(x=>x.id===coupon.businessId):null;
   const [rating,setRating]=useState(0), [text,setText]=useState(""), [tags,setTags]=useState([]), [done,setDone]=useState(false);
   const allTags=["Easy redemption","Friendly staff","Great value","Terms were clear","Long wait","Coupon issue"];
-  const submit=()=>{ if(rating===0||text.length<10) return; setDone(true); setTimeout(()=>dispatch({type:"SUBMIT_REVIEW",couponId}),1600); };
+  const submit=()=>{
+    if(rating===0||text.length<10) return;
+    setDone(true);
+    setTimeout(()=>{
+      // Call handler with review data
+      const authorColors=["#7C3AED","#059669","#DC2626","#0891B2","#059B5D"];
+      const authorColor=authorColors[Math.floor(Math.random()*authorColors.length)];
+      const authorName="You";
+      const authorInitials="YOU";
+      onSubmitReview(b.id, couponId, rating, text, tags, authorName, authorInitials, authorColor);
+    },1600);
+  };
   if(done) return (
     <div style={{minHeight:"100vh",backgroundColor:C.surface,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:32}}>
       <div style={{fontSize:52,marginBottom:16}}>🎁</div>
@@ -798,6 +809,8 @@ export default function App() {
   const { coupons: COUPONS } = useAllCoupons(COUPONS_MOCK);
   const { zones: ZONES } = useZones(ZONES_MOCK);
   const { saveCoupon, unsaveCoupon } = useSaveCoupon();
+  const { createRedemption } = useCreateRedemption();
+  const { createReview } = useCreateReview();
 
   // Use mock data for reviews, punch cards, and earned rewards for now
   const REVIEWS = REVIEWS_MOCK;
@@ -821,6 +834,45 @@ export default function App() {
           console.error("Failed to save coupon in Supabase:", err)
         );
       }
+    }
+  };
+
+  // Handler for completing redemptions with Supabase sync
+  const handleCompleteRedemption = (couponId, amountSaved) => {
+    // Always update local state for immediate UI feedback
+    dispatch({ type: "COMPLETE_REDEEM", couponId, amountSaved });
+
+    // If user is authenticated, also record in Supabase
+    if (state.isAuthenticated && state.user && isSupabaseConfigured) {
+      const coupon = COUPONS.find(c => c.id === couponId);
+      if (coupon) {
+        createRedemption(
+          state.user.id || state.user.email,
+          couponId,
+          coupon.businessId,
+          amountSaved
+        ).catch(err => console.error("Failed to record redemption in Supabase:", err));
+      }
+    }
+  };
+
+  // Handler for submitting reviews with Supabase sync
+  const handleSubmitReview = (businessId, couponId, rating, text, tags, authorName, authorInitials, authorColor) => {
+    // Dispatch SUBMIT_REVIEW to handle screen transition
+    dispatch({ type: "SUBMIT_REVIEW", couponId });
+
+    // If user is authenticated, also save to Supabase
+    if (state.isAuthenticated && state.user && isSupabaseConfigured) {
+      createReview(
+        state.user.id || state.user.email,
+        businessId,
+        rating,
+        text,
+        tags,
+        authorName,
+        authorInitials,
+        authorColor
+      ).catch(err => console.error("Failed to save review to Supabase:", err));
     }
   };
 
@@ -864,9 +916,9 @@ export default function App() {
       case "community": return <CommunityScreen dispatch={dispatch}/>;
       case "profile": return <ProfileScreen state={state} dispatch={dispatch}/>;
       case "coupon-detail": return <CouponDetailScreen couponId={couponId} state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
-      case "qr-redeem": return <QRScreen couponId={couponId} dispatch={dispatch}/>;
+      case "qr-redeem": return <QRScreen couponId={couponId} dispatch={dispatch} onCompleteRedemption={handleCompleteRedemption}/>;
       case "redeem-success": return <SuccessScreen couponId={couponId} amountSaved={amountSaved} dispatch={dispatch}/>;
-      case "submit-review": return <ReviewScreen couponId={couponId} dispatch={dispatch}/>;
+      case "submit-review": return <ReviewScreen couponId={couponId} dispatch={dispatch} onSubmitReview={handleSubmitReview}/>;
       case "reward-barcode": return <RewardBarcodeScreen rewardId={state.rewardId} dispatch={dispatch}/>;
       default: return <HomeScreen state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
     }
