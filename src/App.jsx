@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen } from "./screens/AuthScreens.jsx";
+import { MerchantAnalyticsScreen, MerchantCouponsScreen, MerchantValidatorScreen, MerchantReviewsScreen, MerchantSettingsScreen } from "./screens/MerchantScreens.jsx";
 import { supabase, signOut, isSupabaseConfigured } from "./services/api";
 import { useBusinesses, useAllCoupons, useZones, useReviews, useSaveCoupon, useCreateRedemption, useCreateReview } from "./hooks/useSupabase";
 
@@ -753,6 +754,11 @@ function CustomerNav({ active, dispatch }) {
   return <div style={bottomNav}>{tabs.map(t=><button key={t.id} onClick={()=>dispatch({type:"SET_TAB",tab:t.id})} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",padding:"10px 4px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit"}}><span style={{fontSize:20,marginBottom:2}}>{t.icon}</span><span style={{fontSize:10,fontWeight:600,color:active===t.id?C.amber:C.slate}}>{t.label}</span>{active===t.id&&<div style={{width:4,height:4,borderRadius:"50%",backgroundColor:C.amber,marginTop:3}}/>}</button>)}</div>;
 }
 
+function MerchantNav({ active, dispatch }) {
+  const tabs=[{id:"analytics",icon:"📊",label:"Analytics"},{id:"coupons",icon:"🎟️",label:"Coupons"},{id:"validator",icon:"✓",label:"Validator"},{id:"reviews",icon:"⭐",label:"Reviews"},{id:"settings",icon:"⚙️",label:"Settings"}];
+  return <div style={bottomNav}>{tabs.map(t=><button key={t.id} onClick={()=>dispatch({type:"SET_MERCHANT_TAB",tab:t.id})} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",padding:"10px 4px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit"}}><span style={{fontSize:20,marginBottom:2}}>{t.icon}</span><span style={{fontSize:10,fontWeight:600,color:active===t.id?C.amber:C.slate}}>{t.label}</span>{active===t.id&&<div style={{width:4,height:4,borderRadius:"50%",backgroundColor:C.amber,marginTop:3}}/>}</button>)}</div>;
+}
+
 // ── REDUCER ────────────────────────────────────────────────────
 const loadFromLocalStorage=()=>{
   try{
@@ -770,7 +776,7 @@ const loadFromLocalStorage=()=>{
   }catch(e){
     console.error("Failed to load state from localStorage",e);
   }
-  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null};
+  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics"};
 };
 const init=loadFromLocalStorage();
 function reducer(s,a) {
@@ -796,6 +802,9 @@ function reducer(s,a) {
     case "DISMISS_ERROR": return {...s,error:null};
     case "SET_LOADING": return {...s,isLoading:true,error:null};
     case "CLEAR_LOADING": return {...s,isLoading:false};
+    case "SET_MERCHANT_MODE": return {...s,isMerchant:true,merchantProfile:a.profile};
+    case "SET_MERCHANT_TAB": return {...s,merchantActiveTab:a.tab,screen:a.tab,error:null};
+    case "EXIT_MERCHANT_MODE": return {...s,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",screen:"home",activeTab:"home"};
     default: return s;
   }
 }
@@ -892,21 +901,63 @@ export default function App() {
     });
     return()=>{active=false;subscription.unsubscribe();};
   },[]);
+
+  useEffect(()=>{
+    if(!isSupabaseConfigured || !state.isAuthenticated || !state.user) return;
+
+    const checkMerchantRole = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('*')
+          .eq('email', state.user.email)
+          .single();
+
+        if (error) {
+          console.warn('Could not fetch user profile for role check:', error);
+          return;
+        }
+
+        if (data && data.role === 'merchant') {
+          setState(prev => reducer(prev, {
+            type: "SET_MERCHANT_MODE",
+            profile: { ...data, name: data.name || state.user.name, email: data.email }
+          }));
+        }
+      } catch (error) {
+        console.error('Failed to check merchant role:', error);
+      }
+    };
+
+    checkMerchantRole();
+  },[state.isAuthenticated, state.user?.email]);
+
   useEffect(()=>{
     try{
-      const stateToSave={screen:state.screen,activeTab:state.activeTab,couponId:state.couponId,rewardId:state.rewardId,zoneId:state.zoneId,amountSaved:state.amountSaved,savedCoupons:state.savedCoupons,redemptions:state.redemptions,isLoading:state.isLoading,error:state.error,unreadNotifications:state.unreadNotifications,isAuthenticated:state.isAuthenticated,user:state.user,authScreen:state.authScreen,authEmail:state.authEmail};
+      const stateToSave={screen:state.screen,activeTab:state.activeTab,couponId:state.couponId,rewardId:state.rewardId,zoneId:state.zoneId,amountSaved:state.amountSaved,savedCoupons:state.savedCoupons,redemptions:state.redemptions,isLoading:state.isLoading,error:state.error,unreadNotifications:state.unreadNotifications,isAuthenticated:state.isAuthenticated,user:state.user,authScreen:state.authScreen,authEmail:state.authEmail,isMerchant:state.isMerchant,merchantProfile:state.merchantProfile,merchantActiveTab:state.merchantActiveTab};
       localStorage.setItem("dealzone-state",JSON.stringify(stateToSave));
     }catch(e){
       console.error("Failed to save state to localStorage",e);
     }
   },[state]);
   const dispatch=a=>setState(prev=>reducer(prev,a));
-  const {screen,activeTab,couponId,amountSaved,isAuthenticated,authScreen,authEmail}=state;
+  const {screen,activeTab,couponId,amountSaved,isAuthenticated,authScreen,authEmail,isMerchant,merchantActiveTab}=state;
   const render=()=>{
     if(!isAuthenticated){
       if(authScreen==="splash") return <SplashScreen onGetStarted={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})} onSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>;
       if(authScreen==="verify") return <EmailVerificationScreen email={authEmail}/>;
       return authScreen==="signup"?<SignUpScreen onSignUpSuccess={(user)=>{if(user.session){dispatch({type:"SIGN_UP_SUCCESS",user:{email:user.email,name:user.name}});}else{dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"verify",authEmail:user.email});}}} onSwitchToSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>:<SignInScreen onSignInSuccess={(session)=>dispatch({type:"SIGN_IN_SUCCESS",user:{email:session?.user?.email,name:session?.user?.user_metadata?.name||session?.user?.email?.split("@")[0]}})} onSwitchToSignUp={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})}/>;
+    }
+    if(isMerchant){
+      const merchantBusinessId=state.merchantProfile?.owner_id;
+      switch(merchantActiveTab){
+        case "analytics": return <MerchantAnalyticsScreen businessId={merchantBusinessId} dispatch={dispatch}/>;
+        case "coupons": return <MerchantCouponsScreen businessId={merchantBusinessId} dispatch={dispatch}/>;
+        case "validator": return <MerchantValidatorScreen businessId={merchantBusinessId} dispatch={dispatch}/>;
+        case "reviews": return <MerchantReviewsScreen businessId={merchantBusinessId} dispatch={dispatch}/>;
+        case "settings": return <MerchantSettingsScreen businessId={merchantBusinessId} state={state} dispatch={dispatch}/>;
+        default: return <MerchantAnalyticsScreen businessId={merchantBusinessId} dispatch={dispatch}/>;
+      }
     }
     switch(screen){
       case "home": return <HomeScreen state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
@@ -930,7 +981,8 @@ export default function App() {
         <Logo size={40}/>
       </div>
       {render()}
-      {isAuthenticated&&screen!=="qr-redeem"&&screen!=="redeem-success"&&screen!=="submit-review"&&<CustomerNav active={activeTab} dispatch={dispatch}/>}
+      {isAuthenticated&&isMerchant&&<MerchantNav active={merchantActiveTab} dispatch={dispatch}/>}
+      {isAuthenticated&&!isMerchant&&screen!=="qr-redeem"&&screen!=="redeem-success"&&screen!=="submit-review"&&<CustomerNav active={activeTab} dispatch={dispatch}/>}
     </div>
   );
 }

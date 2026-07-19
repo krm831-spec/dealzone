@@ -66,12 +66,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadProfile = async (userId: string) => {
     try {
-      // This will fail gracefully if user profile doesn't exist yet
-      const response = await fetch(`/api/users/${userId}/profile`);
-      if (response.ok) {
-        const data = await response.json();
-        setProfile(data);
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      if (error) {
+        console.warn('User profile not found in database, continuing without profile:', error);
+        return;
       }
+
+      setProfile(data as User);
     } catch (error) {
       console.error('Failed to load user profile:', error);
     }

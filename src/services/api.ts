@@ -488,6 +488,99 @@ export async function validateRedemptionCode(
 }
 
 // ============================================================================
+// Merchant Portal APIs
+// ============================================================================
+
+// Coupon Management
+export async function createMerchantCoupon(businessId: string, couponData: Partial<Coupon>) {
+  return supabase
+    .from('coupons')
+    .insert({ ...couponData, business_id: businessId })
+    .select()
+    .single();
+}
+
+export async function updateMerchantCoupon(couponId: string, updates: Partial<Coupon>) {
+  return supabase
+    .from('coupons')
+    .update(updates)
+    .eq('id', couponId)
+    .select()
+    .single();
+}
+
+export async function deleteMerchantCoupon(couponId: string) {
+  return supabase
+    .from('coupons')
+    .delete()
+    .eq('id', couponId);
+}
+
+export async function getMerchantCoupons(businessId: string) {
+  return supabase
+    .from('coupons')
+    .select('*')
+    .eq('business_id', businessId);
+}
+
+// Analytics
+export async function getMerchantAnalytics(businessId: string) {
+  return supabase
+    .from('merchant_analytics')
+    .select('*')
+    .eq('business_id', businessId)
+    .single();
+}
+
+export async function getDailyRedemptions(businessId: string, days: number = 7) {
+  const startDate = new Date(Date.now() - days * 86400000).toISOString();
+  return supabase
+    .from('redemptions')
+    .select('*')
+    .eq('business_id', businessId)
+    .gte('created_at', startDate);
+}
+
+// Redemption Validation
+export async function validateRedemptionCode(businessId: string, code: string) {
+  return supabase
+    .from('redemptions')
+    .select('*')
+    .eq('business_id', businessId)
+    .eq('redemption_code', code)
+    .single();
+}
+
+export async function markRedemptionAsValidated(redemptionId: string, validatedBy: string) {
+  return supabase
+    .from('redemptions')
+    .update({
+      status: 'validated',
+      merchant_validated_at: new Date().toISOString(),
+      merchant_validated_by: validatedBy,
+    })
+    .eq('id', redemptionId);
+}
+
+// Review Management
+export async function replyToReview(reviewId: string, reply: string) {
+  return supabase
+    .from('reviews')
+    .update({ business_reply: reply })
+    .eq('id', reviewId);
+}
+
+// Business Profile
+export async function updateBusinessProfile(businessId: string, updates: Partial<Business>) {
+  return supabase
+    .from('businesses')
+    .update(updates)
+    .eq('id', businessId)
+    .select()
+    .single();
+}
+
+// ============================================================================
 // Utility: Seed database with initial data (development only)
 // ============================================================================
 
