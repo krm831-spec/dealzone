@@ -1,10 +1,13 @@
 // Merchant Portal Screens - Phase 4
-import { useMerchantAnalytics, useMerchantRedemptions } from "../hooks/useMerchantData";
+import { useState } from "react";
+import { useMerchantAnalytics, useMerchantRedemptions, useMerchantCoupons, useMerchantReviews, useValidateRedemptionCode } from "../hooks/useMerchantData";
+import { signOut } from "../services/api";
 
 // Design tokens (same as App.jsx)
 const C = { ink:"#1A1740", night:"#2D2A6E", dusk:"#4C46A8", amber:"#F59E0B", amberSoft:"#FEF3C7", emerald:"#10B981", emeraldSoft:"#D1FAE5", surface:"#F8F7FF", card:"#FFFFFF", slate:"#64748B", muted:"#E2E1F0", error:"#EF4444", errorSoft:"#FEE2E2", sim:"#7C3AED", simSoft:"#EDE9FE", white:"#FFFFFF" };
 const card = { backgroundColor:C.card, borderRadius:16, padding:16, marginBottom:12 };
 const primaryBtn = { backgroundColor:C.amber, color:C.ink, fontWeight:700, fontSize:15, padding:"12px 20px", borderRadius:999, border:"none", cursor:"pointer", width:"100%", fontFamily:"inherit" };
+const secondaryBtn = { backgroundColor:"transparent", color:C.dusk, fontWeight:600, fontSize:14, padding:"8px 12px", borderRadius:999, border:`1px solid ${C.dusk}`, cursor:"pointer", width:"100%", fontFamily:"inherit" };
 
 // Mock analytics data for demo
 const MERCHANT_ANALYTICS_MOCK = {
@@ -19,6 +22,20 @@ const MERCHANT_ANALYTICS_MOCK = {
   top_performing_coupon: 'BOGO Coffee',
   customer_count: 156
 };
+
+const MERCHANT_COUPONS_MOCK = [
+  { id: 'm1', businessId: 'demo', title: '20% OFF Coffee', offerType: 'percent', discountValue: '20% OFF', status: 'active', isLive: true, validDays: ['Mon','Tue','Wed','Thu','Fri'], expiryDate: '2026-07-31', views: 342, redeems: 28, roi: 2.1 },
+  { id: 'm2', businessId: 'demo', title: 'BOGO Pastry', offerType: 'bogo', discountValue: 'BOGO', status: 'active', isLive: false, validDays: ['Sat','Sun'], expiryDate: '2026-08-15', views: 156, redeems: 12, roi: 1.8 },
+  { id: 'm3', businessId: 'demo', title: 'Free Upgrade', offerType: 'freeItem', discountValue: 'FREE', status: 'paused', isLive: false, validDays: ['Wed'], expiryDate: '2026-07-25', views: 89, redeems: 0, roi: 0 },
+];
+
+const MERCHANT_REVIEWS_MOCK = [
+  { id: 'r1', authorName: 'Sarah M.', rating: 5, text: 'Great coffee and fast service! The mocha was amazing. Coupon worked perfectly.', tags: ['Easy redemption','Friendly staff'], time: '2 days ago', businessReply: null },
+  { id: 'r2', authorName: 'Marcus T.', rating: 4, text: 'Love this spot. The 20% off made it even better. Only wish the line wasn\'t so long on Fridays.', tags: ['Great value','Terms were clear'], time: '5 days ago', businessReply: 'Thanks Marcus! We\'re adding a second register on Fridays starting next month.' },
+  { id: 'r3', authorName: 'Priya K.', rating: 3, text: 'Coffee was good but the cashier didn\'t know about the DealZone offer at first.', tags: ['Coupon issue','Great value'], time: '1 week ago', businessReply: 'Thanks for the honest feedback! We\'ve trained all staff on DealZone scanning.' },
+];
+
+// ────── ANALYTICS DASHBOARD ──────────────────────────────────────
 
 function StatCard({ label, value, icon }) {
   return (
@@ -35,83 +52,50 @@ export function MerchantAnalyticsScreen({ businessId, dispatch }) {
   const { redemptions } = useMerchantRedemptions(businessId, 'week');
 
   const data = analytics || MERCHANT_ANALYTICS_MOCK;
-  const redemptionsByDay = redemptions && redemptions.length > 0
-    ? redemptions.reduce((acc, r) => {
-        const day = new Date(r.created_at).toLocaleDateString();
-        acc[day] = (acc[day] || 0) + 1;
-        return acc;
-      }, {})
-    : {};
 
   return (
     <div style={{ padding: 16, paddingBottom: 100 }}>
       <h2 style={{fontSize: 24, fontWeight: 700, color: C.ink, marginBottom: 20}}>Analytics Dashboard</h2>
 
-      {/* Key Metrics Row 1 */}
       <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16}}>
         <StatCard label="Total Redemptions" value={data.total_redemptions} icon="🎯" />
         <StatCard label="Amount Given" value={`$${data.total_amount_given?.toFixed(2) || '0.00'}`} icon="💰" />
       </div>
 
-      {/* Key Metrics Row 2 */}
       <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16}}>
         <StatCard label="This Week" value={data.redeems_this_week} icon="📈" />
         <StatCard label="Conversion Rate" value={`${data.conversion_rate?.toFixed(1) || '0.0'}%`} icon="📊" />
       </div>
 
-      {/* Performance Metrics */}
       <div style={{...card}}>
         <h3 style={{fontSize: 16, fontWeight: 700, color: C.ink, marginBottom: 12}}>Performance</h3>
         <div style={{display: "flex", justifyContent: "space-between", marginBottom: 12}}>
-          <div>
-            <div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>Active Campaigns</div>
-            <div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>{data.active_campaigns}</div>
-          </div>
-          <div>
-            <div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>Customer Count</div>
-            <div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>{data.customer_count}</div>
-          </div>
-          <div>
-            <div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>ROI</div>
-            <div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>×{data.roi_estimate?.toFixed(1) || '0.0'}</div>
-          </div>
+          <div><div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>Active Campaigns</div><div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>{data.active_campaigns}</div></div>
+          <div><div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>Customer Count</div><div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>{data.customer_count}</div></div>
+          <div><div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>ROI</div><div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>×{data.roi_estimate?.toFixed(1) || '0.0'}</div></div>
         </div>
       </div>
 
-      {/* Top Performing Coupon */}
-      <div style={{...card}}>
+      <div style={{...card, marginTop: 16}}>
         <h3 style={{fontSize: 16, fontWeight: 700, color: C.ink, marginBottom: 12}}>Top Performer</h3>
         <div style={{display: "flex", alignItems: "center", justifyContent: "space-between"}}>
-          <div>
-            <div style={{fontSize: 14, fontWeight: 600, color: C.ink}}>{data.top_performing_coupon}</div>
-            <div style={{fontSize: 12, color: C.slate, marginTop: 4}}>Most redeemed offer</div>
-          </div>
+          <div><div style={{fontSize: 14, fontWeight: 600, color: C.ink}}>{data.top_performing_coupon}</div><div style={{fontSize: 12, color: C.slate, marginTop: 4}}>Most redeemed offer</div></div>
           <div style={{fontSize: 28}}>🏆</div>
         </div>
       </div>
 
-      {/* Views This Week */}
-      <div style={{...card}}>
-        <h3 style={{fontSize: 16, fontWeight: 700, color: C.ink, marginBottom: 12}}>This Week Views</h3>
-        <div style={{fontSize: 28, fontWeight: 700, color: C.amber}}>{data.views_this_week}</div>
-        <div style={{fontSize: 12, color: C.slate, marginTop: 4}}>Profile views</div>
-      </div>
-
-      {loading && (
-        <div style={{textAlign: "center", padding: 20, color: C.slate}}>Loading analytics...</div>
-      )}
+      {loading && <div style={{textAlign: "center", padding: 20, color: C.slate}}>Loading analytics...</div>}
     </div>
   );
 }
 
-import { useMerchantCoupons } from "../hooks/useMerchantData";
-import { useState } from "react";
+// ────── COUPON MANAGER ──────────────────────────────────────────
 
-const MERCHANT_COUPONS_MOCK = [
-  { id: 'm1', businessId: 'demo', title: '20% OFF Coffee', offerType: 'percent', discountValue: '20% OFF', status: 'active', isLive: true, validDays: ['Mon','Tue','Wed','Thu','Fri'], expiryDate: '2026-07-31', views: 342, redeems: 28, roi: 2.1 },
-  { id: 'm2', businessId: 'demo', title: 'BOGO Pastry', offerType: 'bogo', discountValue: 'BOGO', status: 'active', isLive: false, validDays: ['Sat','Sun'], expiryDate: '2026-08-15', views: 156, redeems: 12, roi: 1.8 },
-  { id: 'm3', businessId: 'demo', title: 'Free Upgrade', offerType: 'freeItem', discountValue: 'FREE', status: 'paused', isLive: false, validDays: ['Wed'], expiryDate: '2026-07-25', views: 89, redeems: 0, roi: 0 },
-];
+function badgeStyle(type) {
+  const map={'STATUS':{bg:C.amberSoft,color:"#78350F",border:"#FDE68A"},'LIVE':{bg:C.errorSoft,color:"#991B1B",border:"#FCA5A5"}};
+  const t=map[type]||map.STATUS;
+  return {backgroundColor:t.bg,color:t.color,border:`1px solid ${t.border}`,borderRadius:6,padding:"2px 8px",fontSize:11,fontWeight:600,display:"inline-flex",alignItems:"center",gap:4,whiteSpace:"nowrap"};
+}
 
 function CouponListItem({ coupon }) {
   const statusColors = {
@@ -149,14 +133,6 @@ function CouponListItem({ coupon }) {
     </div>
   );
 }
-
-function badgeStyle(type) {
-  const map={'STATUS':{bg:C.amberSoft,color:"#78350F",border:"#FDE68A"},'LIVE':{bg:C.errorSoft,color:"#991B1B",border:"#FCA5A5"}};
-  const t=map[type]||map.STATUS;
-  return {backgroundColor:t.bg,color:t.color,border:`1px solid ${t.border}`,borderRadius:6,padding:"2px 8px",fontSize:11,fontWeight:600,display:"inline-flex",alignItems:"center",gap:4,whiteSpace:"nowrap"};
-}
-
-const secondaryBtn = { backgroundColor:"transparent", color:C.dusk, fontWeight:600, fontSize:14, padding:"8px 12px", borderRadius:999, border:`1px solid ${C.dusk}`, cursor:"pointer", width:"100%", fontFamily:"inherit" };
 
 export function MerchantCouponsScreen({ businessId, dispatch }) {
   const { coupons, loading } = useMerchantCoupons(businessId, MERCHANT_COUPONS_MOCK);
@@ -196,8 +172,7 @@ export function MerchantCouponsScreen({ businessId, dispatch }) {
   );
 }
 
-import { useState } from "react";
-import { useValidateRedemptionCode } from "../hooks/useMerchantData";
+// ────── REDEMPTION VALIDATOR ──────────────────────────────────────
 
 export function MerchantValidatorScreen({ businessId, dispatch }) {
   const [code, setCode] = useState('');
@@ -221,13 +196,10 @@ export function MerchantValidatorScreen({ businessId, dispatch }) {
       if (result) {
         setValidatedRedemption(result);
         setValidationError(null);
-
-        // Add to recent validations
         setRecentValidations([
           { code: result.redemption_code, customer: 'Customer', coupon: 'Offer', time: 'Just now', status: result.status },
           ...recentValidations.slice(0, 9)
         ]);
-
         setCode('');
         setTimeout(() => setValidatedRedemption(null), 5000);
       }
@@ -241,7 +213,6 @@ export function MerchantValidatorScreen({ businessId, dispatch }) {
     <div style={{ padding: 16, paddingBottom: 100 }}>
       <h2 style={{fontSize: 24, fontWeight: 700, color: C.ink, marginBottom: 20}}>Validate Redemptions</h2>
 
-      {/* Validation Input */}
       <div style={{...card, marginBottom: 20}}>
         <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.slate, marginBottom: 8}}>Enter Redemption Code</label>
         <div style={{display: 'flex', gap: 8}}>
@@ -253,11 +224,7 @@ export function MerchantValidatorScreen({ businessId, dispatch }) {
             placeholder="DEAL-..."
             style={{flex: 1, padding: '12px 16px', borderRadius: 999, border: `1px solid ${C.muted}`, fontSize: 14, fontFamily: 'inherit'}}
           />
-          <button
-            onClick={handleValidateCode}
-            disabled={loading}
-            style={{...primaryBtn, width: 'auto', padding: '12px 20px', opacity: loading ? 0.6 : 1}}
-          >
+          <button onClick={handleValidateCode} disabled={loading} style={{...primaryBtn, width: 'auto', padding: '12px 20px', opacity: loading ? 0.6 : 1}}>
             {loading ? 'Validating...' : 'Validate'}
           </button>
         </div>
@@ -269,7 +236,6 @@ export function MerchantValidatorScreen({ businessId, dispatch }) {
         )}
       </div>
 
-      {/* Validation Result */}
       {validatedRedemption && (
         <div style={{...card, backgroundColor: C.emeraldSoft, border: `2px solid ${C.emerald}`, marginBottom: 20}}>
           <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12}}>
@@ -286,46 +252,23 @@ export function MerchantValidatorScreen({ businessId, dispatch }) {
         </div>
       )}
 
-      {/* Quick Stats */}
       <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20}}>
-        <div style={{...card}}>
-          <div style={{fontSize: 12, color: C.slate, fontWeight: 500, marginBottom: 4}}>Validations Today</div>
-          <div style={{fontSize: 24, fontWeight: 700, color: C.amber}}>47</div>
-        </div>
-        <div style={{...card}}>
-          <div style={{fontSize: 12, color: C.slate, fontWeight: 500, marginBottom: 4}}>Success Rate</div>
-          <div style={{fontSize: 24, fontWeight: 700, color: C.emerald}}>98.9%</div>
-        </div>
+        <div style={{...card}}><div style={{fontSize: 12, color: C.slate, fontWeight: 500, marginBottom: 4}}>Validations Today</div><div style={{fontSize: 24, fontWeight: 700, color: C.amber}}>47</div></div>
+        <div style={{...card}}><div style={{fontSize: 12, color: C.slate, fontWeight: 500, marginBottom: 4}}>Success Rate</div><div style={{fontSize: 24, fontWeight: 700, color: C.emerald}}>98.9%</div></div>
       </div>
 
-      {/* Recent Validations */}
       <h3 style={{fontSize: 15, fontWeight: 700, color: C.ink, marginBottom: 12}}>Recent Activity</h3>
       {recentValidations.map((item, i) => (
         <div key={i} style={{...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-          <div>
-            <div style={{fontSize: 13, fontWeight: 600, color: C.ink}}>{item.code.substring(0, 20)}...</div>
-            <div style={{fontSize: 12, color: C.slate, marginTop: 2}}>{item.customer} · {item.coupon}</div>
-          </div>
-          <div style={{textAlign: 'right'}}>
-            <div style={{fontSize: 11, color: C.slate}}>{item.time}</div>
-            <div style={{fontSize: 11, fontWeight: 600, color: item.status === 'validated' ? C.emerald : C.amber, marginTop: 2}}>
-              {item.status === 'validated' ? '✓ Validated' : '✓ Redeemed'}
-            </div>
-          </div>
+          <div><div style={{fontSize: 13, fontWeight: 600, color: C.ink}}>{item.code.substring(0, 20)}...</div><div style={{fontSize: 12, color: C.slate, marginTop: 2}}>{item.customer} · {item.coupon}</div></div>
+          <div style={{textAlign: 'right'}}><div style={{fontSize: 11, color: C.slate}}>{item.time}</div><div style={{fontSize: 11, fontWeight: 600, color: item.status === 'validated' ? C.emerald : C.amber, marginTop: 2}}>{item.status === 'validated' ? '✓ Validated' : '✓ Redeemed'}</div></div>
         </div>
       ))}
     </div>
   );
 }
 
-import { useMerchantReviews } from "../hooks/useMerchantData";
-import { useState } from "react";
-
-const MERCHANT_REVIEWS_MOCK = [
-  { id: 'r1', authorName: 'Sarah M.', rating: 5, text: 'Great coffee and fast service! The mocha was amazing. Coupon worked perfectly.', tags: ['Easy redemption','Friendly staff'], time: '2 days ago', businessReply: null },
-  { id: 'r2', authorName: 'Marcus T.', rating: 4, text: 'Love this spot. The 20% off made it even better. Only wish the line wasn\'t so long on Fridays.', tags: ['Great value','Terms were clear'], time: '5 days ago', businessReply: 'Thanks Marcus! We\'re adding a second register on Fridays starting next month.' },
-  { id: 'r3', authorName: 'Priya K.', rating: 3, text: 'Coffee was good but the cashier didn\'t know about the DealZone offer at first.', tags: ['Coupon issue','Great value'], time: '1 week ago', businessReply: 'Thanks for the honest feedback! We\'ve trained all staff on DealZone scanning.' },
-];
+// ────── REVIEW MANAGEMENT ──────────────────────────────────────────
 
 function ReviewCard({ review, onReply }) {
   const ratingEmoji = ['😞', '😕', '😐', '🙂', '😄'][review.rating - 1];
@@ -383,21 +326,18 @@ export function MerchantReviewsScreen({ businessId, dispatch }) {
 
   const displayReviews = reviews && reviews.length > 0 ? reviews : MERCHANT_REVIEWS_MOCK;
   const sortedReviews = displayReviews.sort((a, b) => {
-    if (sortBy === 'recent') return 0; // Already sorted by default
+    if (sortBy === 'recent') return 0;
     if (sortBy === 'rating-high') return b.rating - a.rating;
     if (sortBy === 'rating-low') return a.rating - b.rating;
     return 0;
   });
 
-  const avgRating = displayReviews.length > 0
-    ? (displayReviews.reduce((sum, r) => sum + r.rating, 0) / displayReviews.length).toFixed(1)
-    : '0.0';
+  const avgRating = displayReviews.length > 0 ? (displayReviews.reduce((sum, r) => sum + r.rating, 0) / displayReviews.length).toFixed(1) : '0.0';
 
   return (
     <div style={{ padding: 16, paddingBottom: 100 }}>
       <h2 style={{fontSize: 24, fontWeight: 700, color: C.ink, marginBottom: 20}}>Reviews</h2>
 
-      {/* Stats */}
       <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20}}>
         <div style={{...card}}>
           <div style={{fontSize: 12, color: C.slate, fontWeight: 500, marginBottom: 4}}>Average Rating</div>
@@ -412,7 +352,6 @@ export function MerchantReviewsScreen({ businessId, dispatch }) {
         </div>
       </div>
 
-      {/* Sort Filter */}
       <div style={{marginBottom: 16}}>
         <label style={{fontSize: 12, fontWeight: 600, color: C.slate}}>Sort by:</label>
         <select
@@ -426,7 +365,6 @@ export function MerchantReviewsScreen({ businessId, dispatch }) {
         </select>
       </div>
 
-      {/* Reviews List */}
       {loading ? (
         <div style={{textAlign: 'center', padding: 20, color: C.slate}}>Loading reviews...</div>
       ) : sortedReviews.length === 0 ? (
@@ -442,7 +380,6 @@ export function MerchantReviewsScreen({ businessId, dispatch }) {
         ))
       )}
 
-      {/* Reply Modal */}
       {replyingToId && (
         <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(26,23,64,0.5)', display: 'flex', alignItems: 'flex-end', zIndex: 50}}>
           <div style={{width: '100%', backgroundColor: C.white, borderRadius: '16px 16px 0 0', padding: 20, maxHeight: '80vh', overflow: 'auto'}}>
@@ -464,8 +401,7 @@ export function MerchantReviewsScreen({ businessId, dispatch }) {
   );
 }
 
-import { useState } from "react";
-import { signOut } from "../services/api";
+// ────── BUSINESS SETTINGS ──────────────────────────────────────────
 
 export function MerchantSettingsScreen({ businessId, state, dispatch }) {
   const [editMode, setEditMode] = useState(false);
@@ -485,7 +421,6 @@ export function MerchantSettingsScreen({ businessId, state, dispatch }) {
     <div style={{ padding: 16, paddingBottom: 100 }}>
       <h2 style={{fontSize: 24, fontWeight: 700, color: C.ink, marginBottom: 20}}>Business Settings</h2>
 
-      {/* Business Info Section */}
       <div style={{...card, marginBottom: 20}}>
         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16}}>
           <h3 style={{fontSize: 16, fontWeight: 700, color: C.ink}}>Business Information</h3>
@@ -533,7 +468,6 @@ export function MerchantSettingsScreen({ businessId, state, dispatch }) {
         )}
       </div>
 
-      {/* Account Section */}
       <div style={{...card, marginBottom: 20}}>
         <h3 style={{fontSize: 16, fontWeight: 700, color: C.ink, marginBottom: 16}}>Account</h3>
 
@@ -554,7 +488,6 @@ export function MerchantSettingsScreen({ businessId, state, dispatch }) {
         <button style={{...primaryBtn}}>Change Password</button>
       </div>
 
-      {/* Help & Support */}
       <div style={{...card, marginBottom: 20}}>
         <h3 style={{fontSize: 16, fontWeight: 700, color: C.ink, marginBottom: 16}}>Help & Support</h3>
 
@@ -563,7 +496,6 @@ export function MerchantSettingsScreen({ businessId, state, dispatch }) {
         <button style={{...secondaryBtn}}>📞 Schedule a Call</button>
       </div>
 
-      {/* Danger Zone */}
       <div style={{...card, borderTop: `2px solid ${C.error}`, borderTopRightRadius: 0, borderTopLeftRadius: 0}}>
         <h3 style={{fontSize: 16, fontWeight: 700, color: C.error, marginBottom: 12}}>Danger Zone</h3>
 
@@ -575,7 +507,6 @@ export function MerchantSettingsScreen({ businessId, state, dispatch }) {
         </div>
       </div>
 
-      {/* App Version */}
       <div style={{textAlign: 'center', paddingTop: 20, color: C.slate, fontSize: 11}}>
         <p>DealZone Merchant Portal v1.0.0</p>
       </div>

@@ -542,15 +542,6 @@ export async function getDailyRedemptions(businessId: string, days: number = 7) 
 }
 
 // Redemption Validation
-export async function validateRedemptionCode(businessId: string, code: string) {
-  return supabase
-    .from('redemptions')
-    .select('*')
-    .eq('business_id', businessId)
-    .eq('redemption_code', code)
-    .single();
-}
-
 export async function markRedemptionAsValidated(redemptionId: string, validatedBy: string) {
   return supabase
     .from('redemptions')
