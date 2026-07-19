@@ -209,7 +209,8 @@ function HomeScreen({ state, dispatch }) {
 function CouponDetailScreen({ couponId, state, dispatch }) {
   const coupon=COUPONS.find(c=>c.id===couponId), b=coupon?BUSINESSES.find(x=>x.id===coupon.businessId):null;
   if(!coupon||!b) return null;
-  const badges=deriveBadges(coupon), isOpen=deriveIsOpen(b.hours), closeTime=getTodayClose(b.hours), saved=state.savedCoupons.includes(coupon.id), reviews=REVIEWS.filter(r=>r.businessId===b.id);
+  const { reviews } = useReviews(b.id, REVIEWS_MOCK.filter(r=>r.businessId===b.id));
+  const badges=deriveBadges(coupon), isOpen=deriveIsOpen(b.hours), closeTime=getTodayClose(b.hours), saved=state.savedCoupons.includes(coupon.id);
   return (
     <div style={{paddingBottom:100}}>
       <div style={{backgroundColor:C.night,padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",position:"sticky",top:0,zIndex:30}}>
@@ -552,13 +553,13 @@ function ProfileScreen({ state, dispatch }) {
 // ── COMMUNITY SCREEN ────────────────────────────────────────────
 function CommunityScreen({ dispatch }) {
   const [sort,setSort]=useState("newest"), [selectedReview,setSelectedReview]=useState(null);
-  const allReviews=REVIEWS.slice().sort((a,b)=>{
+  const allReviews=REVIEWS_MOCK.slice().sort((a,b)=>{
     if(sort==="newest") return new Date(b.submittedAt) - new Date(a.submittedAt);
     if(sort==="helpful") return b.helpfulVotes - a.helpfulVotes;
     return b.rating - a.rating;
   });
   const trendingBusinesses=BUSINESSES.slice().sort((a,b)=>b.rating-a.rating).slice(0,3);
-  const review=selectedReview?REVIEWS.find(r=>r.id===selectedReview):null;
+  const review=selectedReview?REVIEWS_MOCK.find(r=>r.id===selectedReview):null;
   const reviewBiz=review?BUSINESSES.find(b=>b.id===review.businessId):null;
   return (
     <div style={{paddingBottom:80}}>
