@@ -217,6 +217,59 @@ CREATE POLICY "Users can view own redemptions" ON redemptions
 CREATE POLICY "Users can create redemptions" ON redemptions
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 
+-- RLS Policies: Merchants can manage their own coupons
+CREATE POLICY "Merchants can manage own coupons" ON coupons
+  FOR ALL USING (
+    business_id IN (SELECT id FROM businesses WHERE owner_id = auth.uid())
+  )
+  WITH CHECK (
+    business_id IN (SELECT id FROM businesses WHERE owner_id = auth.uid())
+  );
+
+-- RLS Policies: Merchants can view redemptions for their coupons
+CREATE POLICY "Merchants can view own redemptions" ON redemptions
+  FOR SELECT USING (
+    coupon_id IN (
+      SELECT id FROM coupons
+      WHERE business_id IN (SELECT id FROM businesses WHERE owner_id = auth.uid())
+    )
+  );
+
+-- RLS Policies: Merchants can update redemption status for their coupons
+CREATE POLICY "Merchants can validate own redemptions" ON redemptions
+  FOR UPDATE USING (
+    coupon_id IN (
+      SELECT id FROM coupons
+      WHERE business_id IN (SELECT id FROM businesses WHERE owner_id = auth.uid())
+    )
+  )
+  WITH CHECK (
+    coupon_id IN (
+      SELECT id FROM coupons
+      WHERE business_id IN (SELECT id FROM businesses WHERE owner_id = auth.uid())
+    )
+  );
+
+-- RLS Policies: Merchants can view reviews for their businesses
+CREATE POLICY "Merchants can view own reviews" ON reviews
+  FOR SELECT USING (
+    business_id IN (SELECT id FROM businesses WHERE owner_id = auth.uid())
+  );
+
+-- RLS Policies: Merchants can reply to reviews for their businesses
+CREATE POLICY "Merchants can reply to own reviews" ON reviews
+  FOR UPDATE USING (
+    business_id IN (SELECT id FROM businesses WHERE owner_id = auth.uid())
+  )
+  WITH CHECK (
+    business_id IN (SELECT id FROM businesses WHERE owner_id = auth.uid())
+  );
+
+-- RLS Policies: Merchants can update their business profile
+CREATE POLICY "Merchants can update own business" ON businesses
+  FOR UPDATE USING (owner_id = auth.uid())
+  WITH CHECK (owner_id = auth.uid());
+
 -- RLS Policies: Merchant staff can view their analytics
 CREATE POLICY "Merchants can view own analytics" ON merchant_analytics
   FOR SELECT USING (
