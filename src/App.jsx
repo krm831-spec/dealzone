@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen } from "./screens/AuthScreens.jsx";
 import { supabase, signOut, isSupabaseConfigured } from "./services/api";
+import { useBusinesses, useAllCoupons, useZones, useReviews } from "./hooks/useSupabase";
 
-const BUSINESSES = [
+const BUSINESSES_MOCK = [
   { id:"bab", name:"Barrel & Bean Coffee", initials:"B&B", color:"#6B4C2A", bg:"#F5E6D3", category:"Coffee", dealZoneId:"vintage-park", address:"12340 Vintage Park Blvd, Houston TX", distanceMiles:0.3, hours:[{day:"Mon",open:"7:00 AM",close:"9:00 PM"},{day:"Tue",open:"7:00 AM",close:"9:00 PM"},{day:"Wed",open:"7:00 AM",close:"9:00 PM"},{day:"Thu",open:"7:00 AM",close:"9:00 PM"},{day:"Fri",open:"7:00 AM",close:"9:00 PM"},{day:"Sat",open:"8:00 AM",close:"8:00 PM"},{day:"Sun",open:"9:00 AM",close:"6:00 PM"}], isVerified:true, rating:4.8, reviewCount:342, description:"Specialty coffee and fresh pastries in the heart of Vintage Park.", ownerMessage:"We're so excited to welcome new neighbors this week. Come say hi — your first visit is on us with DealZone!" },
   { id:"vk", name:"Verde Kitchen", initials:"VK", color:"#2D6A4F", bg:"#D8F3DC", category:"Healthy", dealZoneId:"utsa-area", address:"4500 N Loop 1604 W, San Antonio TX", distanceMiles:0.8, hours:[{day:"Mon",open:"11:00 AM",close:"8:00 PM"},{day:"Tue",open:"11:00 AM",close:"8:00 PM"},{day:"Wed",open:"11:00 AM",close:"8:00 PM"},{day:"Thu",open:"11:00 AM",close:"8:00 PM"},{day:"Fri",open:"11:00 AM",close:"9:00 PM"},{day:"Sat",open:"11:00 AM",close:"9:00 PM"},{day:"Sun",open:"12:00 PM",close:"7:00 PM"}], isVerified:true, rating:4.6, reviewCount:124, description:"Fresh grain bowls, salads, and smoothies. Clean eating made easy.", ownerMessage:"Our menu changes seasonally. Ask about our weekly grain bowl special — not on the menu, just for regulars." },
   { id:"lss", name:"Lone Star Slice", initials:"LS", color:"#C2185B", bg:"#FCE4EC", category:"Pizza", dealZoneId:"vintage-park", address:"5201 Bellaire Blvd, Houston TX", distanceMiles:0.5, hours:[{day:"Mon",open:"11:00 AM",close:"10:00 PM"},{day:"Tue",open:"11:00 AM",close:"10:00 PM"},{day:"Wed",open:"11:00 AM",close:"10:00 PM"},{day:"Thu",open:"11:00 AM",close:"10:00 PM"},{day:"Fri",open:"11:00 AM",close:"11:00 PM"},{day:"Sat",open:"11:00 AM",close:"11:00 PM"},{day:"Sun",open:"12:00 PM",close:"9:00 PM"}], isVerified:true, rating:4.4, reviewCount:89, description:"Classic NY-style pizza with fresh ingredients.", ownerMessage:"Thanks for your loyalty! Every slice is made fresh daily." },
@@ -11,7 +12,7 @@ const BUSINESSES = [
   { id:"market", name:"Farmer's Market Stand", initials:"FM", color:"#558B2F", bg:"#E8F5E9", category:"Grocery", dealZoneId:"downtown", address:"222 Park Ave, Houston TX", distanceMiles:1.5, hours:[{day:"Mon",open:"Closed",close:"Closed"},{day:"Tue",open:"Closed",close:"Closed"},{day:"Wed",open:"9:00 AM",close:"3:00 PM"},{day:"Thu",open:"9:00 AM",close:"3:00 PM"},{day:"Fri",open:"9:00 AM",close:"5:00 PM"},{day:"Sat",open:"8:00 AM",close:"4:00 PM"},{day:"Sun",open:"Closed",close:"Closed"}], isVerified:true, rating:4.9, reviewCount:156, description:"Fresh, local produce and organic goods.", ownerMessage:"Closed today? Visit us Wed-Sat for fresh picks!" },
 ];
 
-const COUPONS = [
+const COUPONS_MOCK = [
   { id:"bab-20off", businessId:"bab", title:"20% Off Any Drink", offerType:"percent", discountValue:"20% OFF", description:"Get 20% off any drink. Valid in-store only. One per customer. Cannot be combined with other offers.", category:"Coffee", startDate:"2026-07-01", expiryDate:"2026-07-16", validDays:["Mon","Tue","Wed","Thu","Fri"], validHours:{start:"2:00 PM",end:"5:00 PM"}, remainingQty:null, totalQty:null, perCustomerLimit:1, minimumPurchase:null, isStackable:false, terms:"Valid Mon–Fri 2–5 PM only. One per customer per day. Cannot be combined with other offers or rewards. In-store only.", isTuesdayDeal:false, isLive:false, status:"active", amountSavedEstimate:1.60, whyReasons:["Near your selected Deal Zone","Matches Coffee you've viewed","New this week"] },
   { id:"vk-bogo", businessId:"vk", title:"Buy 1 Get 1 Grain Bowls", offerType:"bogo", discountValue:"BOGO", description:"Buy any grain bowl, get one free. Today only, 11 AM–3 PM.", category:"Healthy", startDate:"2026-07-16", expiryDate:"2026-07-16", validDays:["Wed"], validHours:{start:"11:00 AM",end:"3:00 PM"}, remainingQty:8, totalQty:20, perCustomerLimit:1, minimumPurchase:null, isStackable:false, terms:"One per customer. Grain bowls only. Equal or lesser value item is free. Cannot be combined.", isTuesdayDeal:false, isLive:true, status:"active", amountSavedEstimate:12.00, whyReasons:["Live deal — ends today","Near your selected Deal Zone","High-value offer this week"] },
   { id:"bab-tuesday", businessId:"bab", title:"Free Pastry with Any Drink", offerType:"freeItem", discountValue:"FREE", description:"Get a free pastry with any drink purchase. Tuesday Deal Drop exclusive.", category:"Coffee", startDate:"2026-07-22", expiryDate:"2026-07-22", validDays:["Tue"], validHours:null, remainingQty:30, totalQty:30, perCustomerLimit:1, minimumPurchase:null, isStackable:false, terms:"Valid Tuesdays only. One per customer per Tuesday. While supplies last.", isTuesdayDeal:true, isLive:false, status:"scheduled", amountSavedEstimate:4.50, whyReasons:["Deal Drop Tuesday exclusive","Near your selected Deal Zone","New this week"] },
@@ -22,7 +23,7 @@ const COUPONS = [
   { id:"lss-limited", businessId:"lss", title:"Free Garlic Knot", offerType:"freeItem", discountValue:"FREE", description:"One free garlic knot with any pizza purchase.", category:"Pizza", startDate:"2026-07-16", expiryDate:"2026-07-22", validDays:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], validHours:null, remainingQty:0, totalQty:20, perCustomerLimit:1, minimumPurchase:null, isStackable:false, terms:"While supplies last. One per customer.", isTuesdayDeal:false, isLive:true, status:"active", amountSavedEstimate:2.50, whyReasons:["Sold out today","Popular offer","Valid through Wed"] },
 ];
 
-const REVIEWS = [
+const REVIEWS_MOCK = [
   { id:"r1", businessId:"bab", couponId:"bab-20off", authorName:"Sarah M.", authorInitials:"SM", authorColor:"#7C3AED", rating:5, text:"Great coffee and fast service! The mocha was amazing. Coupon worked perfectly.", tags:["Easy redemption","Friendly staff","Great value"], isVerified:true, submittedAt:"2 days ago", helpfulVotes:12, businessReply:null },
   { id:"r2", businessId:"bab", couponId:"bab-20off", authorName:"Marcus T.", authorInitials:"MT", authorColor:"#059669", rating:4, text:"Love this spot. The 20% off made it even better. Only wish the line wasn't so long on Fridays.", tags:["Great value","Terms were clear"], isVerified:true, submittedAt:"5 days ago", helpfulVotes:8, businessReply:"Thanks Marcus! We're adding a second register on Fridays starting next month. Hope to see you again!" },
   { id:"r3", businessId:"bab", couponId:"bab-20off", authorName:"Priya K.", authorInitials:"PK", authorColor:"#DC2626", rating:3, text:"Coffee was good but the cashier didn't know about the DealZone offer at first. Had to show the screen twice. Got it sorted eventually.", tags:["Coupon issue","Great value"], isVerified:true, submittedAt:"1 week ago", helpfulVotes:5, businessReply:"Thanks for the honest feedback, Priya. We've since trained all staff on DealZone scanning. Sorry for the hassle!" },
@@ -32,17 +33,17 @@ const REVIEWS = [
   { id:"r7", businessId:"market", couponId:"market-organic", authorName:"Casey W.", authorInitials:"CW", authorColor:"#059B5D", rating:5, text:"Freshest produce in the area. Selection is amazing. The DealZone offer makes it even better. Worth the trip.", tags:["Fresh produce","Great value","Organic"], isVerified:true, submittedAt:"Yesterday", helpfulVotes:12, businessReply:null },
 ];
 
-const PUNCH_CARDS = [
+const PUNCH_CARDS_MOCK = [
   { id:"pc-bab", programId:"prog-bab", businessId:"bab", currentProgress:8, isCompleted:false, rewardDescription:"Free 12oz drink", threshold:10 },
   { id:"pc-lss", programId:"prog-lss", businessId:"lss", currentProgress:3, isCompleted:false, rewardDescription:"Free personal pizza", threshold:5 },
 ];
 
-const EARNED_REWARDS = [
+const EARNED_REWARDS_MOCK = [
   { id:"ereward-bab-001", businessId:"bab", source:"feedback", rewardType:"bonus_punch", description:"+1 Bonus punch · For next visit", redemptionCode:"EARN-BAB-001", issuedAt:"2026-07-14", expiresAt:"2026-08-30", redeemedAt:null, status:"available" },
   { id:"ereward-lss-001", businessId:"lss", source:"feedback", rewardType:"return_coupon", description:"$2 off your next visit", redemptionCode:"EARN-LSS-002", issuedAt:"2026-07-10", expiresAt:"2026-08-28", redeemedAt:null, status:"available" },
 ];
 
-const ZONES = [
+const ZONES_MOCK = [
   { id:"vintage-park", name:"Vintage Park", description:"Upscale shopping & dining district", dealCount:8, businessCount:3, distanceMiles:0.3, popularity:92, categories:["Coffee","Pizza","Fitness"] },
   { id:"downtown", name:"Downtown", description:"Historic center with diverse restaurants", dealCount:12, businessCount:6, distanceMiles:1.8, popularity:78, categories:["Dining","Beauty","Grocery"] },
   { id:"midtown", name:"Midtown", description:"Trendy cafes and creative spaces", dealCount:6, businessCount:4, distanceMiles:2.1, popularity:85, categories:["Coffee","Creative"] },
@@ -790,6 +791,17 @@ function reducer(s,a) {
 // ── APP ROOT ───────────────────────────────────────────────────
 export default function App() {
   const [state,setState]=useState(init);
+
+  // Integrate core data from Supabase with graceful fallback to mock data
+  const { businesses: BUSINESSES } = useBusinesses(BUSINESSES_MOCK);
+  const { coupons: COUPONS } = useAllCoupons(COUPONS_MOCK);
+  const { zones: ZONES } = useZones(ZONES_MOCK);
+
+  // Use mock data for reviews, punch cards, and earned rewards for now
+  const REVIEWS = REVIEWS_MOCK;
+  const PUNCH_CARDS = PUNCH_CARDS_MOCK;
+  const EARNED_REWARDS = EARNED_REWARDS_MOCK;
+
   useEffect(()=>{
     if(!isSupabaseConfigured) return;
     let active=true;
