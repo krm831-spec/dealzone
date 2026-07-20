@@ -1,7 +1,8 @@
-// Merchant Portal Screens - Phase 4
+// Merchant Portal Screens - Phase 4 & 5
 import { useState } from "react";
 import { useMerchantAnalytics, useMerchantRedemptions, useMerchantCoupons, useMerchantReviews, useValidateRedemptionCode } from "../hooks/useMerchantData";
 import { signOut } from "../services/api";
+import { MerchantAnalyticsAdvanced } from "./MerchantAnalyticsAdvanced";
 
 // Design tokens (same as App.jsx)
 const C = { ink:"#1A1740", night:"#2D2A6E", dusk:"#4C46A8", amber:"#F59E0B", amberSoft:"#FEF3C7", emerald:"#10B981", emeraldSoft:"#D1FAE5", surface:"#F8F7FF", card:"#FFFFFF", slate:"#64748B", muted:"#E2E1F0", error:"#EF4444", errorSoft:"#FEE2E2", sim:"#7C3AED", simSoft:"#EDE9FE", white:"#FFFFFF" };
@@ -48,45 +49,8 @@ function StatCard({ label, value, icon }) {
 }
 
 export function MerchantAnalyticsScreen({ businessId, dispatch }) {
-  const { analytics, loading } = useMerchantAnalytics(businessId);
-  const { redemptions } = useMerchantRedemptions(businessId, 'week');
-
-  const data = analytics || MERCHANT_ANALYTICS_MOCK;
-
-  return (
-    <div style={{ padding: 16, paddingBottom: 100 }}>
-      <h2 style={{fontSize: 24, fontWeight: 700, color: C.ink, marginBottom: 20}}>Analytics Dashboard</h2>
-
-      <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16}}>
-        <StatCard label="Total Redemptions" value={data.total_redemptions} icon="🎯" />
-        <StatCard label="Amount Given" value={`$${data.total_amount_given?.toFixed(2) || '0.00'}`} icon="💰" />
-      </div>
-
-      <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16}}>
-        <StatCard label="This Week" value={data.redeems_this_week} icon="📈" />
-        <StatCard label="Conversion Rate" value={`${data.conversion_rate?.toFixed(1) || '0.0'}%`} icon="📊" />
-      </div>
-
-      <div style={{...card}}>
-        <h3 style={{fontSize: 16, fontWeight: 700, color: C.ink, marginBottom: 12}}>Performance</h3>
-        <div style={{display: "flex", justifyContent: "space-between", marginBottom: 12}}>
-          <div><div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>Active Campaigns</div><div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>{data.active_campaigns}</div></div>
-          <div><div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>Customer Count</div><div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>{data.customer_count}</div></div>
-          <div><div style={{fontSize: 12, color: C.slate, fontWeight: 500}}>ROI</div><div style={{fontSize: 20, fontWeight: 700, color: C.amber}}>×{data.roi_estimate?.toFixed(1) || '0.0'}</div></div>
-        </div>
-      </div>
-
-      <div style={{...card, marginTop: 16}}>
-        <h3 style={{fontSize: 16, fontWeight: 700, color: C.ink, marginBottom: 12}}>Top Performer</h3>
-        <div style={{display: "flex", alignItems: "center", justifyContent: "space-between"}}>
-          <div><div style={{fontSize: 14, fontWeight: 600, color: C.ink}}>{data.top_performing_coupon}</div><div style={{fontSize: 12, color: C.slate, marginTop: 4}}>Most redeemed offer</div></div>
-          <div style={{fontSize: 28}}>🏆</div>
-        </div>
-      </div>
-
-      {loading && <div style={{textAlign: "center", padding: 20, color: C.slate}}>Loading analytics...</div>}
-    </div>
-  );
+  const { coupons } = useMerchantCoupons(businessId, MERCHANT_COUPONS_MOCK);
+  return <MerchantAnalyticsAdvanced businessId={businessId} coupons={coupons} />;
 }
 
 // ────── COUPON MANAGER ──────────────────────────────────────────
