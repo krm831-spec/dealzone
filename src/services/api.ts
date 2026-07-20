@@ -572,6 +572,71 @@ export async function updateBusinessProfile(businessId: string, updates: Partial
 }
 
 // ============================================================================
+// Merchant Registration & Onboarding
+// ============================================================================
+
+export async function createBusiness(
+  ownerId: string,
+  businessData: {
+    name: string;
+    category: string;
+    address: string;
+    phone?: string;
+    description?: string;
+  }
+): Promise<Business> {
+  const businessId = `biz_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  return apiCall(
+    supabase
+      .from('businesses')
+      .insert({
+        id: businessId,
+        name: businessData.name,
+        category: businessData.category,
+        address: businessData.address,
+        phone: businessData.phone || null,
+        description: businessData.description || null,
+        owner_id: ownerId,
+        deal_zone_id: 'default',
+        is_verified: false,
+      })
+      .select()
+      .single(),
+    'Failed to create business'
+  );
+}
+
+export async function updateUserRole(userId: string, role: 'customer' | 'merchant' | 'admin'): Promise<User> {
+  return apiCall(
+    supabase
+      .from('users')
+      .update({ role })
+      .eq('id', userId)
+      .select()
+      .single(),
+    'Failed to update user role'
+  );
+}
+
+export async function createMerchantAnalytics(businessId: string) {
+  const today = new Date().toISOString().split('T')[0];
+  return supabase
+    .from('merchant_analytics')
+    .insert({
+      business_id: businessId,
+      date: today,
+      total_redemptions: 0,
+      total_amount_given: 0,
+      active_campaigns: 0,
+      views_count: 0,
+      conversion_rate: 0,
+      customer_count: 0,
+    })
+    .select()
+    .single();
+}
+
+// ============================================================================
 // Utility: Seed database with initial data (development only)
 // ============================================================================
 

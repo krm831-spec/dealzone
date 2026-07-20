@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen } from "./screens/AuthScreens.jsx";
+import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen, MerchantSignUpOptionScreen, BusinessProfileScreen } from "./screens/AuthScreens.jsx";
 import { MerchantAnalyticsScreen, MerchantCouponsScreen, MerchantValidatorScreen, MerchantReviewsScreen, MerchantSettingsScreen } from "./screens/MerchantScreens.jsx";
-import { supabase, signOut, isSupabaseConfigured } from "./services/api";
+import { supabase, signOut, isSupabaseConfigured, createBusiness, updateUserRole, createMerchantAnalytics, getCurrentUser } from "./services/api";
 import { useBusinesses, useAllCoupons, useZones, useReviews, useSaveCoupon, useCreateRedemption, useCreateReview } from "./hooks/useSupabase";
 
 const BUSINESSES_MOCK = [
@@ -795,7 +795,7 @@ const loadFromLocalStorage=()=>{
   }catch(e){
     console.error("Failed to load state from localStorage",e);
   }
-  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics"};
+  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",merchantSignupMode:null,merchantSignupError:null,merchantSignupLoading:false};
 };
 const init=loadFromLocalStorage();
 function reducer(s,a) {
@@ -824,6 +824,10 @@ function reducer(s,a) {
     case "SET_MERCHANT_MODE": return {...s,isMerchant:true,merchantProfile:a.profile};
     case "SET_MERCHANT_TAB": return {...s,merchantActiveTab:a.tab,screen:a.tab,error:null};
     case "EXIT_MERCHANT_MODE": return {...s,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",screen:"home",activeTab:"home"};
+    case "START_MERCHANT_SIGNUP": return {...s,authScreen:a.mode==="new"?"merchant-new":"merchant-existing",merchantSignupMode:a.mode,merchantSignupError:null};
+    case "SHOW_BUSINESS_PROFILE": return {...s,authScreen:"business-profile",merchantSignupError:null};
+    case "SET_MERCHANT_SIGNUP_LOADING": return {...s,merchantSignupLoading:a.loading};
+    case "SET_MERCHANT_SIGNUP_ERROR": return {...s,merchantSignupError:a.error};
     default: return s;
   }
 }
@@ -960,11 +964,42 @@ export default function App() {
     }
   },[state]);
   const dispatch=a=>setState(prev=>reducer(prev,a));
-  const {screen,activeTab,couponId,amountSaved,isAuthenticated,authScreen,authEmail,isMerchant,merchantActiveTab}=state;
+  const {screen,activeTab,couponId,amountSaved,isAuthenticated,authScreen,authEmail,isMerchant,merchantActiveTab,merchantSignupLoading,merchantSignupError}=state;
+
+  const handleBusinessProfileSubmit=async(profile)=>{
+    dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:true});
+    try{
+      if(!isSupabaseConfigured){
+        dispatch({type:"SET_MERCHANT_SIGNUP_ERROR",error:"Connect Supabase to create a business account"});
+        dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:false});
+        return;
+      }
+      const currentUser=await getCurrentUser();
+      if(!currentUser){
+        dispatch({type:"SET_MERCHANT_SIGNUP_ERROR",error:"You must be logged in"});
+        dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:false});
+        return;
+      }
+      await updateUserRole(currentUser.id,"merchant");
+      const business=await createBusiness(currentUser.id,profile);
+      await createMerchantAnalytics(business.id);
+      dispatch({type:"SET_MERCHANT_MODE",profile:{...state.user,role:"merchant",owner_id:currentUser.id}});
+      dispatch({type:"SET_MERCHANT_TAB",tab:"analytics"});
+      dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:false});
+    }catch(err){
+      dispatch({type:"SET_MERCHANT_SIGNUP_ERROR",error:err?.message||"Failed to create business"});
+      dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:false});
+    }
+  };
+
   const render=()=>{
     if(!isAuthenticated){
-      if(authScreen==="splash") return <SplashScreen onGetStarted={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})} onSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>;
+      if(authScreen==="splash") return <SplashScreen onGetStarted={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})} onSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})} onMerchant={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"merchant-signup"})}/>;
       if(authScreen==="verify") return <EmailVerificationScreen email={authEmail}/>;
+      if(authScreen==="merchant-signup") return <MerchantSignUpOptionScreen onNewMerchant={()=>dispatch({type:"START_MERCHANT_SIGNUP",mode:"new"})} onExistingMerchant={()=>dispatch({type:"START_MERCHANT_SIGNUP",mode:"existing"})} onBack={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"splash"})}/>;
+      if(authScreen==="merchant-new") return <SignUpScreen onSignUpSuccess={(user)=>{if(user.session){dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"business-profile",authEmail:user.email});}else{dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"verify",authEmail:user.email});}}} onSwitchToSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>;
+      if(authScreen==="business-profile") return <BusinessProfileScreen userEmail={authEmail} onProfileSubmit={handleBusinessProfileSubmit} onBack={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"splash"})} isLoading={merchantSignupLoading} error={merchantSignupError}/>;
+      if(authScreen==="merchant-existing") return <SignInScreen onSignInSuccess={(session)=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"business-profile",authEmail:session?.user?.email})} onSwitchToSignUp={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})}/>;
       return authScreen==="signup"?<SignUpScreen onSignUpSuccess={(user)=>{if(user.session){dispatch({type:"SIGN_UP_SUCCESS",user:{email:user.email,name:user.name}});}else{dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"verify",authEmail:user.email});}}} onSwitchToSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>:<SignInScreen onSignInSuccess={(session)=>dispatch({type:"SIGN_IN_SUCCESS",user:{email:session?.user?.email,name:session?.user?.user_metadata?.name||session?.user?.email?.split("@")[0]}})} onSwitchToSignUp={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})}/>;
     }
     if(isMerchant){
