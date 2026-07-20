@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen, MerchantSignUpOptionScreen, BusinessProfileScreen } from "./screens/AuthScreens.jsx";
 import { MerchantAnalyticsScreen, MerchantCouponsScreen, MerchantValidatorScreen, MerchantReviewsScreen, MerchantSettingsScreen } from "./screens/MerchantScreens.jsx";
+import { NotificationCenter } from "./components/NotificationCenter.jsx";
+import { useNotification } from "./hooks/useNotification.ts";
 import { supabase, signOut, isSupabaseConfigured, createBusiness, updateUserRole, createMerchantAnalytics, getCurrentUser } from "./services/api";
 import { useBusinesses, useAllCoupons, useZones, useReviews, useSaveCoupon, useCreateRedemption, useCreateReview } from "./hooks/useSupabase";
 
@@ -109,7 +111,7 @@ const C = { ink:"#1A1740", night:"#2D2A6E", dusk:"#4C46A8", amber:"#F59E0B", amb
 const card = { backgroundColor:C.card, borderRadius:16, padding:16, marginBottom:12 };
 const primaryBtn = { backgroundColor:C.amber, color:C.ink, fontWeight:700, fontSize:15, padding:"12px 20px", borderRadius:999, border:"none", cursor:"pointer", width:"100%", fontFamily:"inherit" };
 const secondaryBtn = { backgroundColor:"transparent", color:C.dusk, fontWeight:600, fontSize:14, padding:"11px 20px", borderRadius:999, border:`2px solid ${C.dusk}`, cursor:"pointer", width:"100%", fontFamily:"inherit" };
-const bottomNav = { position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:430, backgroundColor:C.card, borderTop:`1px solid ${C.muted}`, display:"flex", zIndex:40, paddingBottom:8 };
+const bottomNav = { position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:430, backgroundColor:C.card, borderTop:`1px solid ${C.muted}`, display:"flex", zIndex:40, paddingBottom:`max(8px, env(safe-area-inset-bottom))` };
 
 function badgeStyle(type) {
   const map={"NEW TUESDAY":{bg:C.amberSoft,color:"#78350F",border:"#FDE68A"},"LIVE":{bg:C.errorSoft,color:"#991B1B",border:"#FCA5A5"},"ENDS TODAY":{bg:C.errorSoft,color:"#991B1B",border:"#FCA5A5"},"VERIFIED":{bg:C.emeraldSoft,color:"#065F46",border:"#A7F3D0"},"ONLY":{bg:C.amberSoft,color:"#78350F",border:"#FDE68A"},"SIMULATED":{bg:C.simSoft,color:C.sim,border:"#C4B5FD"},"REWARD MEMBER":{bg:C.simSoft,color:"#4C1D95",border:"#C4B5FD"}};
@@ -851,28 +853,35 @@ export default function App() {
 
   // Handler for saving/unsaving coupons with Supabase sync
   const handleToggleSaveCoupon = (couponId) => {
-    // Always update local state for immediate UI feedback
+    const wasAlreadySaved = state.savedCoupons.includes(couponId);
     dispatch({ type: "TOGGLE_SAVE", couponId });
+
+    const coupon = COUPONS.find(c => c.id === couponId);
+    const message = wasAlreadySaved
+      ? `Removed from saved (${coupon?.title || 'Offer'})`
+      : `Saved! Check your rewards tab`;
+    notify(message, wasAlreadySaved ? 'info' : 'success', 3000);
 
     // If user is authenticated, also sync to Supabase
     if (state.isAuthenticated && state.user && isSupabaseConfigured) {
-      const isSaved = state.savedCoupons.includes(couponId);
-      if (isSaved) {
-        unsaveCoupon(state.user.id || state.user.email, couponId).catch(err =>
-          console.error("Failed to unsave coupon in Supabase:", err)
-        );
+      if (wasAlreadySaved) {
+        unsaveCoupon(state.user.id || state.user.email, couponId).catch(err => {
+          console.error("Failed to unsave coupon in Supabase:", err);
+          notify("Failed to save changes", 'error', 4000);
+        });
       } else {
-        saveCoupon(state.user.id || state.user.email, couponId).catch(err =>
-          console.error("Failed to save coupon in Supabase:", err)
-        );
+        saveCoupon(state.user.id || state.user.email, couponId).catch(err => {
+          console.error("Failed to save coupon in Supabase:", err);
+          notify("Failed to save changes", 'error', 4000);
+        });
       }
     }
   };
 
   // Handler for completing redemptions with Supabase sync
   const handleCompleteRedemption = (couponId, amountSaved) => {
-    // Always update local state for immediate UI feedback
     dispatch({ type: "COMPLETE_REDEEM", couponId, amountSaved });
+    notify(`You saved $${amountSaved.toFixed(2)}! 🎉`, 'success', 4000);
 
     // If user is authenticated, also record in Supabase
     if (state.isAuthenticated && state.user && isSupabaseConfigured) {
@@ -883,15 +892,18 @@ export default function App() {
           couponId,
           coupon.businessId,
           amountSaved
-        ).catch(err => console.error("Failed to record redemption in Supabase:", err));
+        ).catch(err => {
+          console.error("Failed to record redemption in Supabase:", err);
+          notify("Failed to record redemption", 'error', 4000);
+        });
       }
     }
   };
 
   // Handler for submitting reviews with Supabase sync
   const handleSubmitReview = (businessId, couponId, rating, text, tags, authorName, authorInitials, authorColor) => {
-    // Dispatch SUBMIT_REVIEW to handle screen transition
     dispatch({ type: "SUBMIT_REVIEW", couponId });
+    notify(`Thanks for your review! 🙌`, 'success', 4000);
 
     // If user is authenticated, also save to Supabase
     if (state.isAuthenticated && state.user && isSupabaseConfigured) {
@@ -904,7 +916,10 @@ export default function App() {
         authorName,
         authorInitials,
         authorColor
-      ).catch(err => console.error("Failed to save review to Supabase:", err));
+      ).catch(err => {
+        console.error("Failed to save review to Supabase:", err);
+        notify("Failed to save review", 'error', 4000);
+      });
     }
   };
 
@@ -963,6 +978,7 @@ export default function App() {
       console.error("Failed to save state to localStorage",e);
     }
   },[state]);
+  const { notifications, notify, removeNotification } = useNotification();
   const dispatch=a=>setState(prev=>reducer(prev,a));
   const {screen,activeTab,couponId,amountSaved,isAuthenticated,authScreen,authEmail,isMerchant,merchantActiveTab,merchantSignupLoading,merchantSignupError}=state;
 
@@ -970,12 +986,14 @@ export default function App() {
     dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:true});
     try{
       if(!isSupabaseConfigured){
+        notify("Connect Supabase to create a business account", 'error', 4000);
         dispatch({type:"SET_MERCHANT_SIGNUP_ERROR",error:"Connect Supabase to create a business account"});
         dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:false});
         return;
       }
       const currentUser=await getCurrentUser();
       if(!currentUser){
+        notify("You must be logged in", 'error', 4000);
         dispatch({type:"SET_MERCHANT_SIGNUP_ERROR",error:"You must be logged in"});
         dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:false});
         return;
@@ -983,11 +1001,14 @@ export default function App() {
       await updateUserRole(currentUser.id,"merchant");
       const business=await createBusiness(currentUser.id,profile);
       await createMerchantAnalytics(business.id);
+      notify(`Welcome to the merchant dashboard! 🏪`, 'success', 3000);
       dispatch({type:"SET_MERCHANT_MODE",profile:{...state.user,role:"merchant",owner_id:currentUser.id}});
       dispatch({type:"SET_MERCHANT_TAB",tab:"analytics"});
       dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:false});
     }catch(err){
-      dispatch({type:"SET_MERCHANT_SIGNUP_ERROR",error:err?.message||"Failed to create business"});
+      const errorMsg=err?.message||"Failed to create business";
+      notify(errorMsg, 'error', 4000);
+      dispatch({type:"SET_MERCHANT_SIGNUP_ERROR",error:errorMsg});
       dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:false});
     }
   };
@@ -1030,7 +1051,8 @@ export default function App() {
   };
   return (
     <div style={{fontFamily:"'Inter',-apple-system,sans-serif",backgroundColor:C.surface,minHeight:"100vh",maxWidth:430,margin:"0 auto",position:"relative",overflowX:"hidden"}}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');*{box-sizing:border-box;margin:0;padding:0}::-webkit-scrollbar{width:0}button{font-family:'Inter',sans-serif}`}</style>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');*{box-sizing:border-box;margin:0;padding:0}::-webkit-scrollbar{width:0}button{font-family:'Inter',sans-serif}input,textarea,select{font-size:16px}input:focus,textarea:focus,select:focus{outline:none}`}</style>
+      <NotificationCenter notifications={notifications} onRemove={removeNotification}/>
       <div style={{backgroundColor:C.white,padding:"8px 16px",textAlign:"center",borderBottom:`1px solid ${C.muted}`,display:"flex",alignItems:"center",justifyContent:"center"}}>
         <Logo size={40}/>
       </div>
