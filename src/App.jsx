@@ -171,6 +171,109 @@ function CouponCard({ coupon, onRedeem, onDetail, saved, onSave }) {
   );
 }
 
+// ── CUSTOMER ONBOARDING ───────────────────────────────────────────
+function OnboardingScreen({ state, dispatch }) {
+  const { onboardingStep, selectedZoneOnboarding, selectedCategoriesOnboarding } = state;
+
+  if (onboardingStep === 1) {
+    return (
+      <div style={{ padding: 24, paddingBottom: 100, textAlign: "center" }}>
+        <div style={{ fontSize: 48, marginBottom: 20 }}>🎉</div>
+        <h1 style={{ fontSize: 28, fontWeight: 800, color: C.ink, marginBottom: 12, fontFamily: "'DM Sans',sans-serif" }}>Welcome to DealZone</h1>
+        <p style={{ fontSize: 15, color: C.slate, lineHeight: 1.6, marginBottom: 32, maxWidth: 300, margin: "0 auto 32px" }}>Discover exclusive deals in your neighborhood and save on your favorite places.</p>
+
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ fontSize: 64, marginBottom: 16 }}>📍</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: C.ink, marginBottom: 8 }}>Step 1: Pick Your Neighborhood</div>
+          <p style={{ fontSize: 12, color: C.slate, marginBottom: 16 }}>We'll show you deals relevant to your area</p>
+        </div>
+
+        <button
+          onClick={() => dispatch({ type: "SET_ONBOARDING_ZONE", zoneId: ZONES_MOCK[0]?.id })}
+          style={{
+            backgroundColor: C.amber,
+            color: C.ink,
+            border: "none",
+            borderRadius: 20,
+            padding: "14px 28px",
+            fontSize: 15,
+            fontWeight: 700,
+            cursor: "pointer",
+            fontFamily: "inherit",
+            width: "100%",
+            maxWidth: 280,
+            margin: "0 auto"
+          }}
+        >
+          Select Zone →
+        </button>
+      </div>
+    );
+  }
+
+  if (onboardingStep === 2) {
+    const categories = ["Food & Dining", "Shopping", "Entertainment", "Beauty & Wellness", "Services"];
+    return (
+      <div style={{ padding: 24, paddingBottom: 100 }}>
+        <button onClick={() => dispatch({ type: "SET_ONBOARDING_ZONE", zoneId: null })} style={{ background: "none", border: "none", color: C.dusk, cursor: "pointer", fontSize: 16, marginBottom: 20, fontWeight: 600 }}>← Back</button>
+
+        <h1 style={{ fontSize: 28, fontWeight: 800, color: C.ink, marginBottom: 12, fontFamily: "'DM Sans',sans-serif" }}>Interests</h1>
+        <p style={{ fontSize: 14, color: C.slate, marginBottom: 24 }}>Step 2: Pick categories you care about</p>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 24 }}>
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => {
+                const updated = selectedCategoriesOnboarding.includes(cat)
+                  ? selectedCategoriesOnboarding.filter(c => c !== cat)
+                  : [...selectedCategoriesOnboarding, cat];
+                dispatch({ type: "SET_ONBOARDING_CATEGORIES", categories: updated });
+              }}
+              style={{
+                padding: 16,
+                borderRadius: 12,
+                border: `2px solid ${selectedCategoriesOnboarding.includes(cat) ? C.amber : C.muted}`,
+                backgroundColor: selectedCategoriesOnboarding.includes(cat) ? C.amberSoft : C.white,
+                color: C.ink,
+                fontWeight: 600,
+                fontSize: 13,
+                cursor: "pointer",
+                transition: "all 0.2s",
+                fontFamily: "inherit"
+              }}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={() => dispatch({ type: "COMPLETE_ONBOARDING" })}
+          disabled={selectedCategoriesOnboarding.length === 0}
+          style={{
+            backgroundColor: C.amber,
+            color: C.ink,
+            border: "none",
+            borderRadius: 20,
+            padding: "14px 28px",
+            fontSize: 15,
+            fontWeight: 700,
+            cursor: selectedCategoriesOnboarding.length === 0 ? "not-allowed" : "pointer",
+            fontFamily: "inherit",
+            width: "100%",
+            opacity: selectedCategoriesOnboarding.length === 0 ? 0.5 : 1
+          }}
+        >
+          Start Shopping →
+        </button>
+      </div>
+    );
+  }
+
+  return null;
+}
+
 // ── HOME SCREEN ────────────────────────────────────────────────
 function HomeScreen({ state, dispatch, onToggleSave }) {
   const [searchQuery,setSearchQuery]=useState("");
@@ -858,13 +961,13 @@ const loadFromLocalStorage=()=>{
   }catch(e){
     console.error("Failed to load state from localStorage",e);
   }
-  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,punchCardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",merchantSignupMode:null,merchantSignupError:null,merchantSignupLoading:false};
+  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,punchCardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",merchantSignupMode:null,merchantSignupError:null,merchantSignupLoading:false,hasCompletedOnboarding:false,onboardingStep:1,selectedZoneOnboarding:null,selectedCategoriesOnboarding:[]};
 };
 const init=loadFromLocalStorage();
 function reducer(s,a) {
   switch(a.type) {
-    case "SIGN_UP_SUCCESS": return {...s,isAuthenticated:true,user:a.user,screen:"home",activeTab:"home"};
-    case "SIGN_IN_SUCCESS": return {...s,isAuthenticated:true,user:a.user,screen:"home",activeTab:"home"};
+    case "SIGN_UP_SUCCESS": return {...s,isAuthenticated:true,user:a.user,screen:"onboarding",activeTab:"home",hasCompletedOnboarding:false,onboardingStep:1};
+    case "SIGN_IN_SUCCESS": return {...s,isAuthenticated:true,user:a.user,screen:s.hasCompletedOnboarding?"home":"onboarding",activeTab:"home",onboardingStep:s.hasCompletedOnboarding?1:1};
     case "SIGN_OUT": return {...s,isAuthenticated:false,user:null,screen:"home",activeTab:"home"};
     case "SWITCH_AUTH_SCREEN": return {...s,authScreen:a.authScreen,authEmail:a.authEmail||s.authEmail};
     case "SET_TAB": return {...s,activeTab:a.tab,screen:a.tab,error:null,zoneId:null};
@@ -893,6 +996,9 @@ function reducer(s,a) {
     case "SHOW_BUSINESS_PROFILE": return {...s,authScreen:"business-profile",merchantSignupError:null};
     case "SET_MERCHANT_SIGNUP_LOADING": return {...s,merchantSignupLoading:a.loading};
     case "SET_MERCHANT_SIGNUP_ERROR": return {...s,merchantSignupError:a.error};
+    case "SET_ONBOARDING_ZONE": return {...s,selectedZoneOnboarding:a.zoneId,onboardingStep:2};
+    case "SET_ONBOARDING_CATEGORIES": return {...s,selectedCategoriesOnboarding:a.categories,onboardingStep:3};
+    case "COMPLETE_ONBOARDING": return {...s,hasCompletedOnboarding:true,screen:"home",activeTab:"home",onboardingStep:1};
     default: return s;
   }
 }
@@ -1098,6 +1204,7 @@ export default function App() {
       }
     }
     switch(screen){
+      case "onboarding": return <OnboardingScreen state={state} dispatch={dispatch}/>;
       case "home": return <HomeScreen state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
       case "deal-drop": return <DealDropScreen dispatch={dispatch}/>;
       case "zones": return <ZonesScreen dispatch={dispatch}/>;
