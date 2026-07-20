@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen, MerchantSignUpOptionScreen, BusinessProfileScreen } from "./screens/AuthScreens.jsx";
 import { MerchantAnalyticsScreen, MerchantCouponsScreen, MerchantValidatorScreen, MerchantReviewsScreen, MerchantSettingsScreen } from "./screens/MerchantScreens.jsx";
+import { AdminDashboardScreen, AdminUsersScreen, AdminBusinessesScreen, AdminModerationScreen, AdminRedemptionsScreen, AdminSettingsScreen } from "./screens/AdminScreens.jsx";
 import { RewardsScreen, PunchCardDetailScreen, RedeemRewardScreen } from "./screens/RewardsScreens.jsx";
 import { NotificationCenter } from "./components/NotificationCenter.jsx";
 import { useNotification } from "./hooks/useNotification.ts";
@@ -944,6 +945,11 @@ function MerchantNav({ active, dispatch }) {
   return <div style={bottomNav}>{tabs.map(t=><button key={t.id} onClick={()=>dispatch({type:"SET_MERCHANT_TAB",tab:t.id})} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",padding:"10px 4px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit"}}><span style={{fontSize:20,marginBottom:2}}>{t.icon}</span><span style={{fontSize:10,fontWeight:600,color:active===t.id?C.amber:C.slate}}>{t.label}</span>{active===t.id&&<div style={{width:4,height:4,borderRadius:"50%",backgroundColor:C.amber,marginTop:3}}/>}</button>)}</div>;
 }
 
+function AdminNav({ active, dispatch }) {
+  const tabs=[{id:"dashboard",icon:"📊",label:"Dashboard"},{id:"users",icon:"👥",label:"Users"},{id:"businesses",icon:"🏪",label:"Businesses"},{id:"moderation",icon:"⚖️",label:"Moderation"},{id:"redemptions",icon:"💰",label:"Redemptions"},{id:"settings",icon:"⚙️",label:"Settings"}];
+  return <div style={bottomNav}>{tabs.map(t=><button key={t.id} onClick={()=>dispatch({type:"SET_ADMIN_TAB",tab:t.id})} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",padding:"10px 4px 6px",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit"}}><span style={{fontSize:18,marginBottom:2}}>{t.icon}</span><span style={{fontSize:9,fontWeight:600,color:active===t.id?C.dusk:C.slate}}>{t.label}</span>{active===t.id&&<div style={{width:4,height:4,borderRadius:"50%",backgroundColor:C.dusk,marginTop:3}}/>}</button>)}</div>;
+}
+
 // ── REDUCER ────────────────────────────────────────────────────
 const loadFromLocalStorage=()=>{
   try{
@@ -961,7 +967,7 @@ const loadFromLocalStorage=()=>{
   }catch(e){
     console.error("Failed to load state from localStorage",e);
   }
-  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,punchCardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",merchantSignupMode:null,merchantSignupError:null,merchantSignupLoading:false,hasCompletedOnboarding:false,onboardingStep:1,selectedZoneOnboarding:null,selectedCategoriesOnboarding:[]};
+  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,punchCardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",merchantSignupMode:null,merchantSignupError:null,merchantSignupLoading:false,isAdmin:false,adminProfile:null,adminActiveTab:"dashboard",hasCompletedOnboarding:false,onboardingStep:1,selectedZoneOnboarding:null,selectedCategoriesOnboarding:[]};
 };
 const init=loadFromLocalStorage();
 function reducer(s,a) {
@@ -999,6 +1005,9 @@ function reducer(s,a) {
     case "SET_ONBOARDING_ZONE": return {...s,selectedZoneOnboarding:a.zoneId,onboardingStep:2};
     case "SET_ONBOARDING_CATEGORIES": return {...s,selectedCategoriesOnboarding:a.categories,onboardingStep:3};
     case "COMPLETE_ONBOARDING": return {...s,hasCompletedOnboarding:true,screen:"home",activeTab:"home",onboardingStep:1};
+    case "SET_ADMIN_MODE": return {...s,isAdmin:true,adminProfile:a.profile};
+    case "EXIT_ADMIN_MODE": return {...s,isAdmin:false,adminProfile:null,adminActiveTab:"dashboard",screen:"home",activeTab:"home"};
+    case "SET_ADMIN_TAB": return {...s,adminActiveTab:a.tab,screen:a.tab,error:null};
     default: return s;
   }
 }
@@ -1125,14 +1134,19 @@ export default function App() {
           return;
         }
 
-        if (data && data.role === 'merchant') {
+        if (data && data.role === 'admin') {
+          setState(prev => reducer(prev, {
+            type: "SET_ADMIN_MODE",
+            profile: { ...data, name: data.name || state.user.name, email: data.email }
+          }));
+        } else if (data && data.role === 'merchant') {
           setState(prev => reducer(prev, {
             type: "SET_MERCHANT_MODE",
             profile: { ...data, name: data.name || state.user.name, email: data.email }
           }));
         }
       } catch (error) {
-        console.error('Failed to check merchant role:', error);
+        console.error('Failed to check user role:', error);
       }
     };
 
@@ -1141,7 +1155,7 @@ export default function App() {
 
   useEffect(()=>{
     try{
-      const stateToSave={screen:state.screen,activeTab:state.activeTab,couponId:state.couponId,rewardId:state.rewardId,zoneId:state.zoneId,amountSaved:state.amountSaved,savedCoupons:state.savedCoupons,redemptions:state.redemptions,isLoading:state.isLoading,error:state.error,unreadNotifications:state.unreadNotifications,isAuthenticated:state.isAuthenticated,user:state.user,authScreen:state.authScreen,authEmail:state.authEmail,isMerchant:state.isMerchant,merchantProfile:state.merchantProfile,merchantActiveTab:state.merchantActiveTab};
+      const stateToSave={screen:state.screen,activeTab:state.activeTab,couponId:state.couponId,rewardId:state.rewardId,zoneId:state.zoneId,amountSaved:state.amountSaved,savedCoupons:state.savedCoupons,redemptions:state.redemptions,isLoading:state.isLoading,error:state.error,unreadNotifications:state.unreadNotifications,isAuthenticated:state.isAuthenticated,user:state.user,authScreen:state.authScreen,authEmail:state.authEmail,isMerchant:state.isMerchant,merchantProfile:state.merchantProfile,merchantActiveTab:state.merchantActiveTab,isAdmin:state.isAdmin,adminProfile:state.adminProfile,adminActiveTab:state.adminActiveTab};
       localStorage.setItem("dealzone-state",JSON.stringify(stateToSave));
     }catch(e){
       console.error("Failed to save state to localStorage",e);
@@ -1149,7 +1163,7 @@ export default function App() {
   },[state]);
   const { notifications, notify, removeNotification } = useNotification();
   const dispatch=a=>setState(prev=>reducer(prev,a));
-  const {screen,activeTab,couponId,amountSaved,isAuthenticated,authScreen,authEmail,isMerchant,merchantActiveTab,merchantSignupLoading,merchantSignupError}=state;
+  const {screen,activeTab,couponId,amountSaved,isAuthenticated,authScreen,authEmail,isMerchant,merchantActiveTab,merchantSignupLoading,merchantSignupError,isAdmin,adminActiveTab}=state;
 
   const handleBusinessProfileSubmit=async(profile)=>{
     dispatch({type:"SET_MERCHANT_SIGNUP_LOADING",loading:true});
@@ -1192,6 +1206,18 @@ export default function App() {
       if(authScreen==="merchant-existing") return <SignInScreen onSignInSuccess={(session)=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"business-profile",authEmail:session?.user?.email})} onSwitchToSignUp={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})}/>;
       return authScreen==="signup"?<SignUpScreen onSignUpSuccess={(user)=>{if(user.session){dispatch({type:"SIGN_UP_SUCCESS",user:{email:user.email,name:user.name}});}else{dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"verify",authEmail:user.email});}}} onSwitchToSignIn={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signin"})}/>:<SignInScreen onSignInSuccess={(session)=>dispatch({type:"SIGN_IN_SUCCESS",user:{email:session?.user?.email,name:session?.user?.user_metadata?.name||session?.user?.email?.split("@")[0]}})} onSwitchToSignUp={()=>dispatch({type:"SWITCH_AUTH_SCREEN",authScreen:"signup"})}/>;
     }
+    if(isAdmin){
+      const { adminActiveTab } = state;
+      switch(adminActiveTab){
+        case "dashboard": return <AdminDashboardScreen dispatch={dispatch}/>;
+        case "users": return <AdminUsersScreen dispatch={dispatch}/>;
+        case "businesses": return <AdminBusinessesScreen dispatch={dispatch}/>;
+        case "moderation": return <AdminModerationScreen dispatch={dispatch}/>;
+        case "redemptions": return <AdminRedemptionsScreen dispatch={dispatch}/>;
+        case "settings": return <AdminSettingsScreen state={state} dispatch={dispatch}/>;
+        default: return <AdminDashboardScreen dispatch={dispatch}/>;
+      }
+    }
     if(isMerchant){
       const merchantBusinessId=state.merchantProfile?.owner_id;
       switch(merchantActiveTab){
@@ -1230,8 +1256,9 @@ export default function App() {
         <Logo size={40}/>
       </div>
       {render()}
-      {isAuthenticated&&isMerchant&&<MerchantNav active={merchantActiveTab} dispatch={dispatch}/>}
-      {isAuthenticated&&!isMerchant&&screen!=="qr-redeem"&&screen!=="redeem-success"&&screen!=="submit-review"&&screen!=="punch-card-detail"&&screen!=="redeem-reward"&&<CustomerNav active={activeTab} dispatch={dispatch}/>}
+      {isAuthenticated&&isAdmin&&<AdminNav active={state.adminActiveTab} dispatch={dispatch}/>}
+      {isAuthenticated&&isMerchant&&!isAdmin&&<MerchantNav active={merchantActiveTab} dispatch={dispatch}/>}
+      {isAuthenticated&&!isMerchant&&!isAdmin&&screen!=="qr-redeem"&&screen!=="redeem-success"&&screen!=="submit-review"&&screen!=="punch-card-detail"&&screen!=="redeem-reward"&&<CustomerNav active={activeTab} dispatch={dispatch}/>}
     </div>
   );
 }
