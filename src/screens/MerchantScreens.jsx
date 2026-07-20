@@ -98,16 +98,347 @@ function CouponListItem({ coupon }) {
   );
 }
 
+// ────── COUPON EDITOR MODAL ──────────────────────────────────────
+
+function CouponEditorModal({ onClose, onSave, editingCoupon }) {
+  const [formData, setFormData] = useState(editingCoupon || {
+    title: '',
+    offerType: 'percent',
+    discountValue: '',
+    description: '',
+    startDate: '',
+    endDate: '',
+    validDays: [],
+    quantity: '',
+    terms: ''
+  });
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  const handleFieldChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  const handleDayToggle = (day) => {
+    setFormData(prev => ({
+      ...prev,
+      validDays: prev.validDays.includes(day)
+        ? prev.validDays.filter(d => d !== day)
+        : [...prev.validDays, day]
+    }));
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+    if (!formData.title.trim()) newErrors.title = 'Coupon title required';
+    if (!formData.discountValue.trim()) newErrors.discountValue = 'Discount value required';
+    if (!formData.endDate) newErrors.endDate = 'End date required';
+    if (formData.validDays.length === 0) newErrors.validDays = 'Select at least one day';
+    return newErrors;
+  };
+
+  const handleSave = async () => {
+    const newErrors = validateForm();
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(formData);
+      setSaving(false);
+      onClose();
+    } catch (err) {
+      setSaving(false);
+      setErrors({ submit: 'Failed to save coupon. Try again.' });
+    }
+  };
+
+  const offerTypeLabels = {
+    percent: 'Percentage Discount',
+    fixed: 'Fixed Amount',
+    bogo: 'Buy One Get One',
+    freeItem: 'Free Item'
+  };
+
+  const offerTypePlaceholders = {
+    percent: '20',
+    fixed: '5.00',
+    bogo: 'Enter item name',
+    freeItem: 'Enter item name'
+  };
+
+  return (
+    <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(26,23,64,0.5)', display: 'flex', alignItems: 'flex-end', zIndex: 50}}>
+      <div style={{width: '100%', backgroundColor: C.white, borderRadius: '16px 16px 0 0', padding: 20, maxHeight: '90vh', overflow: 'auto'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24}}>
+          <h3 style={{fontSize: 20, fontWeight: 700, color: C.ink}}>{editingCoupon ? 'Edit Coupon' : 'Create New Coupon'}</h3>
+          <button onClick={onClose} style={{background: 'none', border: 'none', fontSize: 24, cursor: 'pointer', color: C.slate}}>✕</button>
+        </div>
+
+        {errors.submit && (
+          <div style={{...card, backgroundColor: C.errorSoft, color: '#991B1B', marginBottom: 16}}>
+            {errors.submit}
+          </div>
+        )}
+
+        {/* Title */}
+        <div style={{marginBottom: 16}}>
+          <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 6}}>Coupon Title *</label>
+          <input
+            type="text"
+            value={formData.title}
+            onChange={(e) => handleFieldChange('title', e.target.value)}
+            placeholder="e.g. 20% OFF Coffee"
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: 8,
+              border: `1px solid ${errors.title ? C.error : C.muted}`,
+              fontSize: 14,
+              fontFamily: 'inherit',
+              boxSizing: 'border-box'
+            }}
+          />
+          {errors.title && <div style={{fontSize: 12, color: C.error, marginTop: 4}}>{errors.title}</div>}
+        </div>
+
+        {/* Offer Type */}
+        <div style={{marginBottom: 16}}>
+          <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 8}}>Offer Type *</label>
+          <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8}}>
+            {Object.entries(offerTypeLabels).map(([type, label]) => (
+              <button
+                key={type}
+                onClick={() => handleFieldChange('offerType', type)}
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 8,
+                  border: `2px solid ${formData.offerType === type ? C.dusk : C.muted}`,
+                  backgroundColor: formData.offerType === type ? C.surface : C.white,
+                  color: C.ink,
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  transition: 'all 0.2s'
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Discount Value */}
+        <div style={{marginBottom: 16}}>
+          <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 6}}>
+            {formData.offerType === 'percent' ? 'Percentage %' : 'Value'} *
+          </label>
+          <input
+            type={formData.offerType === 'percent' ? 'number' : 'text'}
+            value={formData.discountValue}
+            onChange={(e) => handleFieldChange('discountValue', e.target.value)}
+            placeholder={offerTypePlaceholders[formData.offerType]}
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: 8,
+              border: `1px solid ${errors.discountValue ? C.error : C.muted}`,
+              fontSize: 14,
+              fontFamily: 'inherit',
+              boxSizing: 'border-box'
+            }}
+          />
+          {errors.discountValue && <div style={{fontSize: 12, color: C.error, marginTop: 4}}>{errors.discountValue}</div>}
+        </div>
+
+        {/* Description */}
+        <div style={{marginBottom: 16}}>
+          <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 6}}>Description</label>
+          <textarea
+            value={formData.description}
+            onChange={(e) => handleFieldChange('description', e.target.value)}
+            placeholder="Tell customers what's included..."
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: 8,
+              border: `1px solid ${C.muted}`,
+              fontSize: 14,
+              fontFamily: 'inherit',
+              boxSizing: 'border-box',
+              minHeight: 80,
+              resize: 'vertical'
+            }}
+          />
+        </div>
+
+        {/* Dates */}
+        <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16}}>
+          <div>
+            <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 6}}>Start Date</label>
+            <input
+              type="date"
+              value={formData.startDate}
+              onChange={(e) => handleFieldChange('startDate', e.target.value)}
+              style={{
+                width: '100%',
+                padding: '12px 14px',
+                borderRadius: 8,
+                border: `1px solid ${C.muted}`,
+                fontSize: 14,
+                fontFamily: 'inherit',
+                boxSizing: 'border-box'
+              }}
+            />
+          </div>
+          <div>
+            <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 6}}>End Date *</label>
+            <input
+              type="date"
+              value={formData.endDate}
+              onChange={(e) => handleFieldChange('endDate', e.target.value)}
+              style={{
+                width: '100%',
+                padding: '12px 14px',
+                borderRadius: 8,
+                border: `1px solid ${errors.endDate ? C.error : C.muted}`,
+                fontSize: 14,
+                fontFamily: 'inherit',
+                boxSizing: 'border-box'
+              }}
+            />
+            {errors.endDate && <div style={{fontSize: 12, color: C.error, marginTop: 4}}>{errors.endDate}</div>}
+          </div>
+        </div>
+
+        {/* Valid Days */}
+        <div style={{marginBottom: 16}}>
+          <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 8}}>Valid Days *</label>
+          <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6}}>
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+              <button
+                key={day}
+                onClick={() => handleDayToggle(day)}
+                style={{
+                  padding: '10px 8px',
+                  borderRadius: 6,
+                  border: `2px solid ${formData.validDays.includes(day) ? C.emerald : C.muted}`,
+                  backgroundColor: formData.validDays.includes(day) ? C.emeraldSoft : C.white,
+                  color: formData.validDays.includes(day) ? C.emerald : C.slate,
+                  fontWeight: 600,
+                  fontSize: 12,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  transition: 'all 0.2s'
+                }}
+              >
+                {day}
+              </button>
+            ))}
+          </div>
+          {errors.validDays && <div style={{fontSize: 12, color: C.error, marginTop: 4}}>{errors.validDays}</div>}
+        </div>
+
+        {/* Quantity Limit */}
+        <div style={{marginBottom: 16}}>
+          <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 6}}>Usage Limit (optional)</label>
+          <input
+            type="number"
+            value={formData.quantity}
+            onChange={(e) => handleFieldChange('quantity', e.target.value)}
+            placeholder="Unlimited if blank"
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: 8,
+              border: `1px solid ${C.muted}`,
+              fontSize: 14,
+              fontFamily: 'inherit',
+              boxSizing: 'border-box'
+            }}
+          />
+        </div>
+
+        {/* Terms */}
+        <div style={{marginBottom: 20}}>
+          <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 6}}>Terms & Conditions</label>
+          <textarea
+            value={formData.terms}
+            onChange={(e) => handleFieldChange('terms', e.target.value)}
+            placeholder="e.g. Not valid on promotional items. One per customer."
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: 8,
+              border: `1px solid ${C.muted}`,
+              fontSize: 14,
+              fontFamily: 'inherit',
+              boxSizing: 'border-box',
+              minHeight: 70,
+              resize: 'vertical'
+            }}
+          />
+        </div>
+
+        {/* Buttons */}
+        <div style={{display: 'flex', gap: 8}}>
+          <button
+            onClick={onClose}
+            disabled={saving}
+            style={{...secondaryBtn, flex: 1, opacity: saving ? 0.6 : 1}}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            style={{...primaryBtn, flex: 1, opacity: saving ? 0.6 : 1}}
+          >
+            {saving ? 'Saving...' : 'Create Coupon'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function MerchantCouponsScreen({ businessId, dispatch }) {
   const { coupons, loading } = useMerchantCoupons(businessId, MERCHANT_COUPONS_MOCK);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingCoupon, setEditingCoupon] = useState(null);
+  const [successMessage, setSuccessMessage] = useState('');
+
+  const handleSaveCoupon = async (couponData) => {
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // Show success message
+    setSuccessMessage(editingCoupon ? 'Coupon updated!' : 'Coupon created!');
+    setTimeout(() => setSuccessMessage(''), 3000);
+
+    // Reset modal
+    setShowCreateModal(false);
+    setEditingCoupon(null);
+  };
 
   return (
     <div style={{ padding: 16, paddingBottom: 100 }}>
       <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20}}>
         <h2 style={{fontSize: 24, fontWeight: 700, color: C.ink}}>Coupon Manager</h2>
-        <button onClick={() => setShowCreateModal(true)} style={{...primaryBtn, width: 'auto', padding: '10px 16px', fontSize: 14}}>+ New</button>
+        <button onClick={() => { setEditingCoupon(null); setShowCreateModal(true); }} style={{...primaryBtn, width: 'auto', padding: '10px 16px', fontSize: 14}}>+ New</button>
       </div>
+
+      {successMessage && (
+        <div style={{...card, backgroundColor: C.emeraldSoft, color: C.emerald, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8}}>
+          <span>✓</span> {successMessage}
+        </div>
+      )}
 
       {loading ? (
         <div style={{textAlign: 'center', padding: 20, color: C.slate}}>Loading coupons...</div>
@@ -121,16 +452,11 @@ export function MerchantCouponsScreen({ businessId, dispatch }) {
       )}
 
       {showCreateModal && (
-        <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(26,23,64,0.5)', display: 'flex', alignItems: 'flex-end', zIndex: 50}}>
-          <div style={{width: '100%', backgroundColor: C.white, borderRadius: '16px 16px 0 0', padding: 20, maxHeight: '80vh', overflow: 'auto'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20}}>
-              <h3 style={{fontSize: 20, fontWeight: 700, color: C.ink}}>Create New Coupon</h3>
-              <button onClick={() => setShowCreateModal(false)} style={{background: 'none', border: 'none', fontSize: 24, cursor: 'pointer'}}>✕</button>
-            </div>
-            <p style={{color: C.slate}}>Modal for creating new coupon. Coming in next phase...</p>
-            <button onClick={() => setShowCreateModal(false)} style={{...primaryBtn, marginTop: 20}}>Cancel</button>
-          </div>
-        </div>
+        <CouponEditorModal
+          editingCoupon={editingCoupon}
+          onClose={() => { setShowCreateModal(false); setEditingCoupon(null); }}
+          onSave={handleSaveCoupon}
+        />
       )}
     </div>
   );
