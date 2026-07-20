@@ -136,6 +136,158 @@ export function MerchantCouponsScreen({ businessId, dispatch }) {
   );
 }
 
+// ────── MERCHANT QR SCANNER ──────────────────────────────────────
+
+function MerchantQRScannerModal({ businessId, onClose, onScan }) {
+  const [stage, setStage] = useState('ready');
+  const [scanResult, setScanResult] = useState(null);
+  const [scanError, setScanError] = useState(null);
+  const demoCode = 'X4K9-R2';
+
+  const handleScan = async () => {
+    setStage('scanning');
+    setScanError(null);
+
+    // Simulate QR scan
+    setTimeout(() => {
+      if (Math.random() > 0.1) {
+        setScanResult({
+          code: demoCode,
+          customer: 'Sarah M.',
+          coupon: '20% OFF Coffee',
+          amountSaved: 2.50,
+          businessName: 'Brew & Bean Coffee',
+          valid: true
+        });
+        setStage('success');
+      } else {
+        setScanError('Invalid or expired QR code');
+        setStage('ready');
+      }
+    }, 1200);
+  };
+
+  const handleConfirm = () => {
+    if (scanResult) {
+      onScan(scanResult);
+      onClose();
+    }
+  };
+
+  return (
+    <div style={{
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: C.night,
+      display: 'flex',
+      flexDirection: 'column',
+      zIndex: 100,
+    }}>
+      <div style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `1px solid ${C.muted}` }}>
+        <button onClick={onClose} style={{ background: 'none', border: 'none', color: C.white, fontSize: 20, cursor: 'pointer' }}>←</button>
+        <div style={{ color: C.white, fontWeight: 700, fontSize: 15, fontFamily: "'DM Sans',sans-serif" }}>SCAN REDEMPTION</div>
+        <div style={{ width: 20 }}></div>
+      </div>
+
+      {stage === 'ready' && (
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+          <div style={{ fontSize: 64, marginBottom: 20 }}>📱</div>
+          <div style={{ color: C.white, fontWeight: 700, fontSize: 18, textAlign: 'center', marginBottom: 8, fontFamily: "'DM Sans',sans-serif" }}>Ready to scan?</div>
+          <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, textAlign: 'center', lineHeight: 1.6, marginBottom: 32, maxWidth: 280 }}>Point your device at the customer's QR code to scan the redemption.</div>
+          <button onClick={handleScan} style={{
+            backgroundColor: C.amber,
+            color: C.ink,
+            border: 'none',
+            borderRadius: 20,
+            padding: '12px 32px',
+            fontSize: 14,
+            fontWeight: 700,
+            cursor: 'pointer',
+            fontFamily: 'inherit'
+          }}>
+            Start Scanning
+          </button>
+        </div>
+      )}
+
+      {stage === 'scanning' && (
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+          <div style={{ fontSize: 64, marginBottom: 20, animation: 'pulse 1s ease-in-out infinite' }}>🔍</div>
+          <div style={{ color: C.white, fontWeight: 700, fontSize: 16 }}>Scanning...</div>
+          <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 8 }}>Position the QR code in frame</div>
+        </div>
+      )}
+
+      {stage === 'success' && scanResult && (
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+          <div style={{ fontSize: 64, marginBottom: 20 }}>✓</div>
+          <div style={{ color: C.emerald, fontWeight: 700, fontSize: 18, marginBottom: 8, fontFamily: "'DM Sans',sans-serif" }}>Valid redemption</div>
+
+          <div style={{
+            backgroundColor: 'rgba(255,255,255,0.05)',
+            borderRadius: 16,
+            padding: 16,
+            marginBottom: 24,
+            width: '100%',
+            maxWidth: 300,
+          }}>
+            <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginBottom: 8 }}>CUSTOMER</div>
+            <div style={{ color: C.white, fontWeight: 700, fontSize: 16, marginBottom: 16 }}>{scanResult.customer}</div>
+
+            <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginBottom: 8 }}>COUPON</div>
+            <div style={{ color: C.amber, fontWeight: 700, fontSize: 14, marginBottom: 16 }}>{scanResult.coupon}</div>
+
+            <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginBottom: 8 }}>AMOUNT</div>
+            <div style={{ color: C.emerald, fontWeight: 700, fontSize: 20 }}>${scanResult.amountSaved.toFixed(2)}</div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+            <button onClick={() => setStage('ready')} style={{
+              flex: 1,
+              backgroundColor: 'transparent',
+              color: C.amber,
+              border: `1px solid ${C.amber}`,
+              borderRadius: 20,
+              padding: '12px 20px',
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'inherit'
+            }}>
+              Scan Again
+            </button>
+            <button onClick={handleConfirm} style={{
+              flex: 1,
+              backgroundColor: C.emerald,
+              color: C.white,
+              border: 'none',
+              borderRadius: 20,
+              padding: '12px 20px',
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'inherit'
+            }}>
+              Confirm
+            </button>
+          </div>
+        </div>
+      )}
+
+      {scanError && (
+        <div style={{ position: 'absolute', bottom: 20, left: 16, right: 16, backgroundColor: C.error, color: C.white, padding: 16, borderRadius: 12, fontSize: 14, fontWeight: 600 }}>
+          {scanError}
+        </div>
+      )}
+
+      <style>{`@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }`}</style>
+    </div>
+  );
+}
+
 // ────── REDEMPTION VALIDATOR ──────────────────────────────────────
 
 export function MerchantValidatorScreen({ businessId, dispatch }) {
@@ -143,6 +295,7 @@ export function MerchantValidatorScreen({ businessId, dispatch }) {
   const [validatedRedemption, setValidatedRedemption] = useState(null);
   const [validationError, setValidationError] = useState(null);
   const { validateCode, loading } = useValidateRedemptionCode();
+  const [showScanner, setShowScanner] = useState(false);
   const [recentValidations, setRecentValidations] = useState([
     { code: 'DEAL-1721234567890-ABC1', customer: 'Sarah M.', coupon: '20% OFF Coffee', time: '5 min ago', status: 'validated' },
     { code: 'DEAL-1721234567891-XYZ2', customer: 'Marcus T.', coupon: 'BOGO Pastry', time: '12 min ago', status: 'validated' },
@@ -173,12 +326,38 @@ export function MerchantValidatorScreen({ businessId, dispatch }) {
     }
   };
 
+  const handleScanComplete = (scanResult) => {
+    setValidatedRedemption(scanResult);
+    setValidationError(null);
+    setRecentValidations([
+      { code: scanResult.code, customer: scanResult.customer, coupon: scanResult.coupon, time: 'Just now', status: 'validated' },
+      ...recentValidations.slice(0, 9)
+    ]);
+    setTimeout(() => setValidatedRedemption(null), 5000);
+  };
+
   return (
     <div style={{ padding: 16, paddingBottom: 100 }}>
       <h2 style={{fontSize: 24, fontWeight: 700, color: C.ink, marginBottom: 20}}>Validate Redemptions</h2>
 
+      <button
+        onClick={() => setShowScanner(true)}
+        style={{
+          ...primaryBtn,
+          marginBottom: 16,
+          backgroundColor: C.amber,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          fontSize: 15,
+        }}
+      >
+        📱 Scan QR Code
+      </button>
+
       <div style={{...card, marginBottom: 20}}>
-        <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.slate, marginBottom: 8}}>Enter Redemption Code</label>
+        <label style={{display: 'block', fontSize: 13, fontWeight: 600, color: C.slate, marginBottom: 8}}>Or Enter Code Manually</label>
         <div style={{display: 'flex', gap: 8}}>
           <input
             type="text"
@@ -228,6 +407,14 @@ export function MerchantValidatorScreen({ businessId, dispatch }) {
           <div style={{textAlign: 'right'}}><div style={{fontSize: 11, color: C.slate}}>{item.time}</div><div style={{fontSize: 11, fontWeight: 600, color: item.status === 'validated' ? C.emerald : C.amber, marginTop: 2}}>{item.status === 'validated' ? '✓ Validated' : '✓ Redeemed'}</div></div>
         </div>
       ))}
+
+      {showScanner && (
+        <MerchantQRScannerModal
+          businessId={businessId}
+          onClose={() => setShowScanner(false)}
+          onScan={handleScanComplete}
+        />
+      )}
     </div>
   );
 }
