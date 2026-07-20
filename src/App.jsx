@@ -196,7 +196,7 @@ function HomeScreen({ state, dispatch, onToggleSave }) {
           <div style={{position:"absolute",top:-8,right:8,fontSize:80,fontWeight:900,color:"rgba(245,158,11,0.08)",fontFamily:"'DM Sans',sans-serif",lineHeight:1}}>T</div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
             <div><div style={{fontSize:11,color:C.amber,fontWeight:700,letterSpacing:"0.1em",textTransform:"uppercase",marginBottom:4}}>Deal Drop Tuesday</div><div style={{fontSize:17,fontWeight:800,color:C.white,fontFamily:"'DM Sans',sans-serif"}}>Fresh deals every Tuesday</div><div style={{fontSize:12,color:"rgba(255,255,255,0.6)",marginTop:3}}>Next Drop · 3 days away</div></div>
-            <button onClick={()=>dispatch({type:"SET_TAB",tab:"zones"})} style={{backgroundColor:C.amber,color:C.ink,border:"none",borderRadius:20,padding:"6px 14px",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",marginTop:2}}>See all</button>
+            <button onClick={()=>dispatch({type:"VIEW_DEAL_DROP"})} style={{backgroundColor:C.amber,color:C.ink,border:"none",borderRadius:20,padding:"6px 14px",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",marginTop:2}}>See all</button>
           </div>
           <div style={{display:"flex",gap:10,marginTop:12,overflowX:"auto",paddingBottom:4}}>
             {COUPONS.filter(c=>c.isTuesdayDeal).concat([COUPONS[0]]).map(c=>{const biz=BUSINESSES.find(b=>b.id===c.businessId); return (
@@ -224,6 +224,148 @@ function HomeScreen({ state, dispatch, onToggleSave }) {
           <div style={{fontSize:12,color:C.slate,marginTop:6}}>Next: Free 12oz drink</div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── DEAL DROP TUESDAY ──────────────────────────────────────────
+function DealDropScreen({ dispatch }) {
+  const [revealedDeals, setRevealedDeals] = useState(false);
+  const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
+  const [hasRevealed, setHasRevealed] = useState(false);
+
+  useEffect(() => {
+    const updateCountdown = () => {
+      const now = new Date();
+      const nextDrop = new Date(now);
+      nextDrop.setHours(23, 59, 0, 0);
+      if (now > nextDrop) {
+        nextDrop.setDate(nextDrop.getDate() + 1);
+      }
+      const diff = nextDrop - now;
+      const hours = Math.floor(diff / 3600000);
+      const minutes = Math.floor((diff % 3600000) / 60000);
+      const seconds = Math.floor((diff % 60000) / 1000);
+
+      setTimeLeft({ hours, minutes, seconds });
+      if (diff <= 0 && !hasRevealed) {
+        setRevealedDeals(true);
+        setHasRevealed(true);
+      }
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
+    return () => clearInterval(interval);
+  }, [hasRevealed]);
+
+  const dealDropCoupons = COUPONS_MOCK.slice(0, 3);
+  const slots = revealedDeals ? dealDropCoupons : [{ id: 'slot-1' }, { id: 'slot-2' }, { id: 'slot-3' }];
+
+  return (
+    <div style={{ padding: 16, paddingBottom: 100 }}>
+      <button onClick={() => dispatch({ type: "GO_HOME" })} style={{ backgroundColor: "transparent", border: "none", color: C.dusk, cursor: "pointer", fontSize: 16, marginBottom: 16, fontWeight: 600 }}>← Back</button>
+
+      <div style={{ marginBottom: 32 }}>
+        <h1 style={{ fontSize: 32, fontWeight: 800, color: C.ink, marginBottom: 8, fontFamily: "'DM Sans',sans-serif" }}>Deal Drop Tuesday</h1>
+        <p style={{ fontSize: 14, color: C.slate, marginBottom: 20 }}>Exclusive deals revealed every Tuesday at 11:59 PM</p>
+
+        <div style={{
+          background: `linear-gradient(135deg, ${C.night} 60%, #3D3A8E)`,
+          borderRadius: 20,
+          padding: 24,
+          textAlign: "center",
+          color: C.white,
+          marginBottom: 24,
+        }}>
+          <div style={{ fontSize: 12, color: C.amber, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 12 }}>Time Until Reveal</div>
+          <div style={{
+            fontSize: 48,
+            fontWeight: 800,
+            fontFamily: "'JetBrains Mono',monospace",
+            marginBottom: 12,
+            fontVariantNumeric: "tabular-nums",
+          }}>
+            {String(timeLeft.hours).padStart(2, "0")}:{String(timeLeft.minutes).padStart(2, "0")}:{String(timeLeft.seconds).padStart(2, "0")}
+          </div>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.8)" }}>Deals reveal at midnight</div>
+        </div>
+      </div>
+
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: C.ink, marginBottom: 16 }}>Three Exclusive Deals</h2>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 16, marginBottom: 20 }}>
+        {slots.map((slot, idx) => (
+          <div
+            key={slot.id}
+            style={{
+              backgroundColor: revealedDeals ? C.card : C.muted,
+              borderRadius: 16,
+              padding: revealedDeals ? 0 : 24,
+              border: revealedDeals ? `1px solid ${C.muted}` : "none",
+              minHeight: revealedDeals ? "auto" : 120,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+              transition: "all 0.4s ease",
+              cursor: "pointer",
+              transform: revealedDeals ? "scale(1)" : "scale(0.98)",
+              opacity: revealedDeals ? 1 : 0.7,
+            }}
+            onClick={() => revealedDeals && dispatch({ type: "VIEW_COUPON", couponId: slot.id })}
+          >
+            {revealedDeals && slot.title ? (
+              <div style={{ width: "100%", padding: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 12 }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: C.ink, marginBottom: 4 }}>{slot.title}</div>
+                    <div style={{ fontSize: 12, color: C.slate }}>{slot.category}</div>
+                  </div>
+                  <div style={{ fontSize: 24, fontWeight: 700, color: C.amber }}>{slot.discount}</div>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <span style={{ fontSize: 11, backgroundColor: C.amberSoft, color: "#78350F", padding: "4px 8px", borderRadius: 4, fontWeight: 600 }}>
+                    {slot.subtitle}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div style={{ textAlign: "center" }}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>🎁</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: C.slate }}>Secret Deal {idx + 1}</div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ backgroundColor: C.amberSoft, borderRadius: 12, padding: 16, marginBottom: 20 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: "#78350F", display: "flex", gap: 8, alignItems: "center" }}>
+          <span>ℹ️</span>
+          <span>Deal Drop members get 24 hours early access before public availability</span>
+        </div>
+      </div>
+
+      {revealedDeals && (
+        <button
+          onClick={() => dispatch({ type: "SET_TAB", tab: "home" })}
+          style={{
+            backgroundColor: C.amber,
+            color: C.ink,
+            border: "none",
+            borderRadius: 20,
+            padding: "12px 24px",
+            fontSize: 14,
+            fontWeight: 700,
+            cursor: "pointer",
+            fontFamily: "inherit",
+            width: "100%",
+          }}
+        >
+          Browse All Deals →
+        </button>
+      )}
     </div>
   );
 }
@@ -726,6 +868,7 @@ function reducer(s,a) {
     case "SIGN_OUT": return {...s,isAuthenticated:false,user:null,screen:"home",activeTab:"home"};
     case "SWITCH_AUTH_SCREEN": return {...s,authScreen:a.authScreen,authEmail:a.authEmail||s.authEmail};
     case "SET_TAB": return {...s,activeTab:a.tab,screen:a.tab,error:null,zoneId:null};
+    case "VIEW_DEAL_DROP": return {...s,screen:"deal-drop",error:null,zoneId:null};
     case "VIEW_COUPON": return {...s,screen:"coupon-detail",couponId:a.couponId,error:null};
     case "VIEW_ZONE": return {...s,screen:"zone-detail",zoneId:a.zoneId,error:null};
     case "START_REDEEM": return {...s,screen:"qr-redeem",couponId:a.couponId,error:null};
@@ -956,6 +1099,7 @@ export default function App() {
     }
     switch(screen){
       case "home": return <HomeScreen state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
+      case "deal-drop": return <DealDropScreen dispatch={dispatch}/>;
       case "zones": return <ZonesScreen dispatch={dispatch}/>;
       case "zone-detail": return <ZoneDetailScreen zoneId={state.zoneId} state={state} dispatch={dispatch}/>;
       case "rewards": return <RewardsScreen state={state} dispatch={dispatch}/>;
