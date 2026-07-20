@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { SplashScreen, SignUpScreen, SignInScreen, EmailVerificationScreen, MerchantSignUpOptionScreen, BusinessProfileScreen } from "./screens/AuthScreens.jsx";
 import { MerchantAnalyticsScreen, MerchantCouponsScreen, MerchantValidatorScreen, MerchantReviewsScreen, MerchantSettingsScreen } from "./screens/MerchantScreens.jsx";
+import { RewardsScreen, PunchCardDetailScreen, RedeemRewardScreen } from "./screens/RewardsScreens.jsx";
 import { NotificationCenter } from "./components/NotificationCenter.jsx";
 import { useNotification } from "./hooks/useNotification.ts";
 import { supabase, signOut, isSupabaseConfigured, createBusiness, updateUserRole, createMerchantAnalytics, getCurrentUser } from "./services/api";
@@ -433,88 +434,6 @@ function ReviewScreen({ couponId, dispatch, onSubmitReview }) {
   );
 }
 
-// ── REWARDS WALLET ─────────────────────────────────────────────
-function RewardsScreen({ state, dispatch }) {
-  const [tab,setTab]=useState("punch");
-  return (
-    <div style={{paddingBottom:80}}>
-      <div style={{backgroundColor:C.night,padding:"12px 16px 0",position:"sticky",top:0,zIndex:30}}>
-        <div style={{color:C.white,fontWeight:700,fontSize:17,fontFamily:"'DM Sans',sans-serif",marginBottom:12}}>Rewards Wallet</div>
-        <div style={{display:"flex"}}>{["punch","earned"].map(t=><button key={t} onClick={()=>setTab(t)} style={{flex:1,background:"none",border:"none",color:tab===t?C.amber:"rgba(255,255,255,0.5)",fontWeight:700,fontSize:14,padding:"8px 0 10px",cursor:"pointer",fontFamily:"inherit",borderBottom:`2px solid ${tab===t?C.amber:"transparent"}`}}>{t==="punch"?"Punch Cards":"Earned Rewards"}</button>)}</div>
-      </div>
-      <div style={{padding:"16px 16px 0"}}>
-        {tab==="punch"&&<>
-          <div style={{fontSize:12,color:C.slate,marginBottom:14,fontWeight:600,textTransform:"uppercase",letterSpacing:"0.05em"}}>Almost There</div>
-          {PUNCH_CARDS.map(card=>{ const biz=BUSINESSES.find(b=>b.id===card.businessId)||{name:"Lone Star Slice",initials:"LS",color:"#C2185B",bg:"#FCE4EC"}; const pct=card.currentProgress/card.threshold; const almost=pct>=0.7; return (
-            <div key={card.id} style={{...card,boxShadow:almost?`0 0 0 2px ${C.emerald}55,0 0 12px ${C.emerald}18`:"0 1px 4px rgba(26,23,64,0.09)",marginBottom:12,backgroundColor:C.card,borderRadius:16,padding:16}}>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Biz b={biz} size={42}/><div><div style={{fontWeight:700,fontSize:14,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>{biz.name}</div><div style={{fontSize:12,color:C.slate}}>{card.currentProgress} of {card.threshold} {card.programId?.includes("lss")?"visits":"drinks"}</div></div></div>{almost&&<span style={{backgroundColor:C.emeraldSoft,color:"#065F46",border:`1px solid #A7F3D0`,borderRadius:6,padding:"2px 8px",fontSize:11,fontWeight:600}}>Almost there!</span>}</div>
-              <Dots current={card.currentProgress} total={card.threshold} color={almost?C.emerald:C.dusk}/>
-              <div style={{fontSize:12,color:C.slate,marginTop:10}}>Next: {card.rewardDescription}</div>
-            </div>
-          );})}
-        </>}
-        {tab==="earned"&&<div style={{paddingTop:4}}>
-          <div style={{fontSize:12,color:C.slate,marginBottom:4,fontStyle:"italic"}}>Feedback rewards given for verified visits. Rating does not affect eligibility.</div>
-          <div style={{marginBottom:14}}><SimLabel label="SIMULATED"/></div>
-          {EARNED_REWARDS.map((r)=>{ const biz=BUSINESSES.find(b=>b.id===r.businessId)||{name:"Unknown",initials:"?",color:"#64748B",bg:"#E2E1F0"}; const expired=new Date(r.expiresAt)<new Date(); const isRedeemed=r.status==="redeemed"; return (
-            <div key={r.id} style={{...card,marginBottom:12,backgroundColor:C.card,borderRadius:16,padding:16,opacity:isRedeemed?0.6:1}}>
-              <div style={{display:"flex",gap:10,alignItems:"flex-start",marginBottom:12}}><Biz b={biz} size={42}/><div style={{flex:1}}><div style={{fontWeight:700,fontSize:14,color:C.ink,fontFamily:"'DM Sans',sans-serif"}}>{biz.name}</div><div style={{fontSize:14,fontWeight:600,color:C.dusk,marginTop:2}}>{r.description}</div><div style={{fontSize:12,color:C.slate,marginTop:3}}>Expires {new Date(r.expiresAt).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})}</div></div></div>
-              {isRedeemed?<div style={{backgroundColor:C.emeraldSoft,color:"#065F46",borderRadius:8,padding:"10px 12px",textAlign:"center",fontSize:12,fontWeight:600}}>✓ Redeemed</div>:<>
-                <div style={{display:"flex",gap:8,alignItems:"center",backgroundColor:C.surface,borderRadius:10,padding:"10px 12px",marginBottom:10}}>{generateSVGBarcode(r.redemptionCode,"preview")}<div style={{fontSize:10,fontWeight:600,color:C.slate,fontFamily:"'JetBrains Mono',monospace"}}>{r.redemptionCode}</div></div>
-                <button onClick={()=>dispatch({type:"VIEW_REWARD",rewardId:r.id})} disabled={expired} style={{...primaryBtn,marginTop:0,opacity:expired?0.45:1,cursor:expired?"not-allowed":"pointer"}}>Redeem This Reward</button>
-              </>}
-            </div>
-          );})}
-        </div>}
-      </div>
-    </div>
-  );
-}
-
-// ── REWARD BARCODE ────────────────────────────────────────────────────
-function RewardBarcodeScreen({ rewardId, dispatch }) {
-  const reward=EARNED_REWARDS.find(r=>r.id===rewardId), biz=reward?BUSINESSES.find(b=>b.id===reward.businessId):null;
-  const expired=reward&&new Date(reward.expiresAt)<new Date();
-  const [errorType,setErrorType]=useState(null), [isLoading,setIsLoading]=useState(false);
-  const handleSimulatedScan=()=>{
-    setIsLoading(true);
-    setTimeout(()=>{
-      if(expired) setErrorType("expired");
-      else if(reward.status==="redeemed") setErrorType("already_redeemed");
-      else { dispatch({type:"REDEEM_REWARD",rewardId}); }
-      setIsLoading(false);
-    },1200);
-  };
-  const handleRedeemNow=()=>{ dispatch({type:"REDEEM_REWARD",rewardId}); };
-
-  return (
-    <div style={{position:"fixed",top:0,left:0,right:0,bottom:0,backgroundColor:C.night,display:"flex",flexDirection:"column",zIndex:50}}>
-      <div style={{padding:"16px 16px 0",display:"flex",justifyContent:"space-between",alignItems:"center"}}><button aria-label="Close reward" onClick={()=>dispatch({type:"CLOSE_REWARD"})} style={{background:"none",border:"none",color:C.white,fontSize:24,cursor:"pointer"}}>←</button><div style={{color:C.white,fontWeight:700,fontSize:15}}>Redeem Reward</div><div style={{width:24}}/></div>
-      <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"40px 20px",textAlign:"center"}}>
-        {reward&&<><div style={{marginBottom:20}}><Biz b={biz} size={64}/></div>
-          <div style={{fontSize:18,fontWeight:700,color:C.white,fontFamily:"'DM Sans',sans-serif",marginBottom:6}}>{biz.name}</div>
-          <div style={{fontSize:14,color:"rgba(255,255,255,0.7)",marginBottom:20}}>{reward.description}</div>
-          <div style={{fontSize:12,color:"rgba(255,255,255,0.6)",marginBottom:28}}>Expires {new Date(reward.expiresAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
-
-          <div style={{backgroundColor:"rgba(255,255,255,0.05)",borderRadius:20,padding:"20px 16px",marginBottom:24,border:`1px solid rgba(255,255,255,0.1)`}}>
-            {generateSVGBarcode(reward.redemptionCode)}
-            <div style={{marginTop:12,fontSize:11,fontWeight:600,color:"rgba(255,255,255,0.7)",fontFamily:"'JetBrains Mono',monospace"}}>{reward.redemptionCode}</div>
-            <div style={{fontSize:10,color:"rgba(255,255,255,0.5)",marginTop:6,fontStyle:"italic"}}>Simulated barcode — not scanner validated</div>
-          </div>
-
-          <div style={{fontSize:11,color:C.slate,backgroundColor:C.surface,borderRadius:10,padding:"8px 12px",marginBottom:24,maxWidth:280}}>If scanning fails, staff can enter the code manually: <strong style={{color:C.ink}}>{reward.redemptionCode}</strong></div>
-
-          <button onClick={handleSimulatedScan} disabled={isLoading} style={{...primaryBtn,marginBottom:12,opacity:isLoading?0.6:1,cursor:isLoading?"not-allowed":"pointer"}}>
-            {isLoading?"Processing...":"Simulate Merchant Scan"}
-          </button>
-          {!errorType&&!isLoading&&<button onClick={handleRedeemNow} style={{...primaryBtn,backgroundColor:C.emerald}}>Confirm & Redeem</button>}
-        </>}
-      </div>
-      {errorType&&<ErrorModal error={errorType} onDismiss={()=>setErrorType(null)} onRetry={()=>{setErrorType(null);handleSimulatedScan();}} />}
-    </div>
-  );
-}
-
 // ── ERROR & LOADING COMPONENTS ────────────────────────────────
 function ErrorModal({ error, onRetry, onDismiss }) {
   const errorMessages = {
@@ -797,7 +716,7 @@ const loadFromLocalStorage=()=>{
   }catch(e){
     console.error("Failed to load state from localStorage",e);
   }
-  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",merchantSignupMode:null,merchantSignupError:null,merchantSignupLoading:false};
+  return{screen:"home",activeTab:"home",couponId:null,rewardId:null,punchCardId:null,zoneId:null,amountSaved:0,savedCoupons:[],redemptions:[],earnedRewards:EARNED_REWARDS,isLoading:false,error:null,unreadNotifications:0,isAuthenticated:!isSupabaseConfigured,user:isSupabaseConfigured?null:{name:"Demo User",email:"demo@dealzone.local"},authScreen:"splash",authEmail:null,isMerchant:false,merchantProfile:null,merchantActiveTab:"analytics",merchantSignupMode:null,merchantSignupError:null,merchantSignupLoading:false};
 };
 const init=loadFromLocalStorage();
 function reducer(s,a) {
@@ -813,11 +732,12 @@ function reducer(s,a) {
     case "COMPLETE_REDEEM": return {...s,screen:"redeem-success",couponId:a.couponId,amountSaved:a.amountSaved,redemptions:[...s.redemptions,a.couponId],error:null};
     case "START_REVIEW": return {...s,screen:"submit-review",couponId:a.couponId,error:null};
     case "SUBMIT_REVIEW": return {...s,screen:"rewards",activeTab:"rewards",error:null};
+    case "VIEW_PUNCH_CARD": return {...s,screen:"punch-card-detail",punchCardId:a.punchCardId,error:null};
+    case "REDEEM_REWARD": return {...s,screen:"redeem-reward",rewardId:a.rewardId,error:null};
     case "VIEW_REWARD": return {...s,screen:"reward-barcode",rewardId:a.rewardId,error:null};
     case "CLOSE_REWARD": return {...s,screen:"rewards",activeTab:"rewards",rewardId:null,error:null};
-    case "REDEEM_REWARD": return {...s,earnedRewards:s.earnedRewards.map(r=>r.id===a.rewardId?{...r,status:"redeemed",redeemedAt:new Date().toISOString()}:r),screen:"rewards",activeTab:"rewards",rewardId:null,error:null};
     case "TOGGLE_SAVE": return {...s,savedCoupons:s.savedCoupons.includes(a.couponId)?s.savedCoupons.filter(id=>id!==a.couponId):[...s.savedCoupons,a.couponId]};
-    case "GO_BACK": return {...s,screen:s.zoneId?"zones":s.activeTab,zoneId:null,error:null};
+    case "GO_BACK": return {...s,screen:s.punchCardId?"rewards":s.zoneId?"zones":s.activeTab,zoneId:null,punchCardId:null,rewardId:null,error:null};
     case "GO_HOME": return {...s,screen:"home",activeTab:"home",error:null,zoneId:null};
     case "SHOW_ERROR": return {...s,error:a.errorType,isLoading:false};
     case "DISMISS_ERROR": return {...s,error:null};
@@ -1046,6 +966,8 @@ export default function App() {
       case "redeem-success": return <SuccessScreen couponId={couponId} amountSaved={amountSaved} dispatch={dispatch}/>;
       case "submit-review": return <ReviewScreen couponId={couponId} dispatch={dispatch} onSubmitReview={handleSubmitReview}/>;
       case "reward-barcode": return <RewardBarcodeScreen rewardId={state.rewardId} dispatch={dispatch}/>;
+      case "punch-card-detail": return <PunchCardDetailScreen punchCardId={state.punchCardId} state={state} dispatch={dispatch}/>;
+      case "redeem-reward": return <RedeemRewardScreen rewardId={state.rewardId} dispatch={dispatch}/>;
       default: return <HomeScreen state={state} dispatch={dispatch} onToggleSave={handleToggleSaveCoupon}/>;
     }
   };
@@ -1058,7 +980,7 @@ export default function App() {
       </div>
       {render()}
       {isAuthenticated&&isMerchant&&<MerchantNav active={merchantActiveTab} dispatch={dispatch}/>}
-      {isAuthenticated&&!isMerchant&&screen!=="qr-redeem"&&screen!=="redeem-success"&&screen!=="submit-review"&&<CustomerNav active={activeTab} dispatch={dispatch}/>}
+      {isAuthenticated&&!isMerchant&&screen!=="qr-redeem"&&screen!=="redeem-success"&&screen!=="submit-review"&&screen!=="punch-card-detail"&&screen!=="redeem-reward"&&<CustomerNav active={activeTab} dispatch={dispatch}/>}
     </div>
   );
 }
