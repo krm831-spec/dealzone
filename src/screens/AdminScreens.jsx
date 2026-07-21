@@ -35,7 +35,7 @@ const ADMIN_ANALYTICS_MOCK = {
     { day: 'Wed', redemptions: 1456, revenue: 7280 },
     { day: 'Thu', redemptions: 1678, revenue: 8390 },
     { day: 'Fri', redemptions: 2234, revenue: 11170 },
-    { day: 'Sat', redemptions: 1895, redemptions: 9475 },
+    { day: 'Sat', redemptions: 1895, revenue: 9475 },
     { day: 'Sun', redemptions: 1038, revenue: 5195 }
   ]
 };
@@ -382,7 +382,7 @@ export function AdminSettingsScreen({ state, dispatch }) {
         <div style={{marginBottom: 12}}>
           <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer'}}>
             <input type="checkbox" defaultChecked style={{cursor: 'pointer'}} />
-            <span style={{fontSize: 13, color: C.ink, fontWeight: 500}}>Auto-flag reviews with rating < 2 stars</span>
+            <span style={{fontSize: 13, color: C.ink, fontWeight: 500}}>Auto-flag reviews with rating &lt; 2 stars</span>
           </label>
         </div>
 
