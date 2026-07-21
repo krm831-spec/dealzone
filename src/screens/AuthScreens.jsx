@@ -8,7 +8,7 @@ const secondaryBtn = { backgroundColor: "transparent", color: C.night, fontWeigh
 const amberBtn = { backgroundColor: C.amber, color: C.night, fontWeight: 700, fontSize: 16, padding: "14px 20px", borderRadius: 999, border: "none", cursor: "pointer", width: "100%", fontFamily: "inherit" };
 const oauthBtn = { backgroundColor: C.card, color: C.night, fontWeight: 600, fontSize: 14, padding: "12px 20px", borderRadius: 999, border: `1px solid ${C.muted}`, cursor: "pointer", flex: 1, fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 };
 
-export function SplashScreen({ onGetStarted, onSignIn }) {
+export function SplashScreen({ onGetStarted, onSignIn, onMerchant }) {
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: 24, justifyContent: "space-between", background: `linear-gradient(135deg, ${C.night} 0%, ${C.dusk} 100%)`, color: C.card, minHeight: "100vh" }}>
       <div style={{ textAlign: "center", marginTop: 60 }}>
@@ -28,6 +28,9 @@ export function SplashScreen({ onGetStarted, onSignIn }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <button onClick={onGetStarted} style={{ ...amberBtn }}>
           Get Started
+        </button>
+        <button onClick={onMerchant} style={{ ...secondaryBtn, backgroundColor: "rgba(255,255,255,0.1)", borderColor: C.card, color: C.card }}>
+          🏪 Are You a Business?
         </button>
         <p style={{ textAlign: "center", fontSize: 14, color: "rgba(255,255,255,0.8)" }}>
           Already have an account?{" "}
@@ -400,6 +403,144 @@ export function EmailVerificationScreen({ email }) {
         {message && <p style={{ fontSize: 13, color: C.card }}>{message}</p>}
         <p style={{ fontSize: 14, color: C.amber, fontWeight: 600, cursor: "pointer" }}>Change Email Address</p>
       </div>
+    </div>
+  );
+}
+
+export function MerchantSignUpOptionScreen({ onNewMerchant, onExistingMerchant, onBack }) {
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: 24, paddingTop: 16 }}>
+      <button onClick={onBack} style={{ alignSelf: "flex-start", background: "none", border: "none", fontSize: 28, cursor: "pointer", padding: 0 }}>
+        ←
+      </button>
+
+      <div style={{ marginBottom: 32, textAlign: "center", marginTop: 16 }}>
+        <div style={{ fontSize: 48, marginBottom: 16 }}>🏪</div>
+        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.night, marginBottom: 8, fontFamily: "'DM Sans',sans-serif" }}>
+          Set Up Your Business
+        </h1>
+        <p style={{ fontSize: 14, color: C.slate }}>Manage coupons, validate redemptions, track customer engagement</p>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
+        <div onClick={onNewMerchant} style={{ padding: 20, border: `2px solid ${C.muted}`, borderRadius: 12, cursor: "pointer", transition: "all 0.2s" }} onMouseEnter={(e) => e.currentTarget.style.borderColor = C.amber} onMouseLeave={(e) => e.currentTarget.style.borderColor = C.muted}>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>✨</div>
+          <h3 style={{ fontSize: 16, fontWeight: 700, color: C.night, marginBottom: 6 }}>New Business</h3>
+          <p style={{ fontSize: 13, color: C.slate, lineHeight: 1.5 }}>Create a new account and register your business</p>
+        </div>
+
+        <div onClick={onExistingMerchant} style={{ padding: 20, border: `2px solid ${C.muted}`, borderRadius: 12, cursor: "pointer", transition: "all 0.2s" }} onMouseEnter={(e) => e.currentTarget.style.borderColor = C.amber} onMouseLeave={(e) => e.currentTarget.style.borderColor = C.muted}>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>📱</div>
+          <h3 style={{ fontSize: 16, fontWeight: 700, color: C.night, marginBottom: 6 }}>Existing Customer</h3>
+          <p style={{ fontSize: 13, color: C.slate, lineHeight: 1.5 }}>Convert your account to manage a business</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function BusinessProfileScreen({ onProfileSubmit, onBack, isLoading, error, userEmail }) {
+  const [businessName, setBusinessName] = useState("");
+  const [category, setCategory] = useState("restaurant");
+  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
+  const [description, setDescription] = useState("");
+  const [localError, setLocalError] = useState("");
+
+  const categories = ["restaurant", "cafe", "retail", "salon", "gym", "entertainment", "grocery", "pharmacy", "other"];
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setLocalError("");
+
+    if (!businessName.trim() || !address.trim()) {
+      setLocalError("Business name and address are required");
+      return;
+    }
+
+    onProfileSubmit({
+      name: businessName,
+      category,
+      address,
+      phone,
+      description,
+      ownerEmail: userEmail,
+    });
+  };
+
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: 24, paddingTop: 16 }}>
+      <button onClick={onBack} style={{ alignSelf: "flex-start", background: "none", border: "none", fontSize: 28, cursor: "pointer", padding: 0 }}>
+        ←
+      </button>
+
+      <div style={{ marginBottom: 32, textAlign: "center", marginTop: 16 }}>
+        <div style={{ fontSize: 48, marginBottom: 16 }}>📋</div>
+        <h1 style={{ fontSize: 24, fontWeight: 800, color: C.night, marginBottom: 8, fontFamily: "'DM Sans',sans-serif" }}>
+          Business Details
+        </h1>
+        <p style={{ fontSize: 14, color: C.slate }}>Tell us about your business</p>
+      </div>
+
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
+        <div>
+          <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.night, marginBottom: 8 }}>
+            Business Name *
+          </label>
+          <input type="text" value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="e.g., Coffee Corner" style={{ width: "100%", padding: "12px 16px", fontSize: 15, border: `2px solid ${C.muted}`, borderRadius: 8, fontFamily: "inherit", boxSizing: "border-box" }} />
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.night, marginBottom: 8 }}>
+            Category
+          </label>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: "100%", padding: "12px 16px", fontSize: 15, border: `2px solid ${C.muted}`, borderRadius: 8, fontFamily: "inherit", boxSizing: "border-box" }}>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat.charAt(0).toUpperCase() + cat.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.night, marginBottom: 8 }}>
+            Address *
+          </label>
+          <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="e.g., 123 Main St, City, State 12345" style={{ width: "100%", padding: "12px 16px", fontSize: 15, border: `2px solid ${C.muted}`, borderRadius: 8, fontFamily: "inherit", boxSizing: "border-box" }} />
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.night, marginBottom: 8 }}>
+            Phone
+          </label>
+          <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(555) 123-4567" style={{ width: "100%", padding: "12px 16px", fontSize: 15, border: `2px solid ${C.muted}`, borderRadius: 8, fontFamily: "inherit", boxSizing: "border-box" }} />
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.night, marginBottom: 8 }}>
+            Description
+          </label>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Tell customers what makes your business special..." style={{ width: "100%", padding: "12px 16px", fontSize: 15, border: `2px solid ${C.muted}`, borderRadius: 8, fontFamily: "inherit", boxSizing: "border-box", resize: "vertical", minHeight: 80 }} />
+        </div>
+
+        {error && (
+          <div style={{ backgroundColor: C.errorSoft, color: C.error, padding: 12, borderRadius: 8, fontSize: 13, fontWeight: 600 }}>
+            {error}
+          </div>
+        )}
+        {localError && (
+          <div style={{ backgroundColor: C.errorSoft, color: C.error, padding: 12, borderRadius: 8, fontSize: 13, fontWeight: 600 }}>
+            {localError}
+          </div>
+        )}
+
+        <div style={{ flex: 1 }} />
+
+        <button type="submit" disabled={isLoading} style={{ ...primaryBtn, opacity: isLoading ? 0.6 : 1, cursor: isLoading ? "not-allowed" : "pointer" }}>
+          {isLoading ? "Creating Business..." : "Create Business Profile"}
+        </button>
+      </form>
     </div>
   );
 }
